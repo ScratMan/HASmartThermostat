@@ -50,6 +50,8 @@ All parameters are categorized below by functional area.
 | `sampling_period` | duration | `00:00:00` | Interval between PID computations. If `0`, calculates on every sensor update. |
 | `keep_alive` | duration | **Required** | Periodic update interval for PWM and actuator state refreshes. |
 
+> Note: YAML values for PID gains are only used when the thermostat is created for the first time. For an existing thermostat, change them via the "Configure" button in the UI or the `smart_thermostat.set_pid_gain service` — YAML edits will be ignored after a restart.
+
 ---
 
 ## 4. Cooling PID Gains & Control
@@ -61,6 +63,8 @@ All parameters are categorized below by functional area.
 | `kd_cool` | float | `None` | Derivative gain for cooling mode (falls back to `kd` if omitted). |
 | `ke_cool` | float | `None` | Outdoor temperature compensation gain for cooling mode (falls back to `ke` if omitted). |
 | `pwm_cool` | duration | `None` | PWM cycle time for cooling binary entities (falls back to `pwm` if omitted). |
+
+> Note: YAML values for PID gains are only used when the thermostat is created for the first time. For an existing thermostat, change them via the "Configure" button in the UI or the `smart_thermostat.set_pid_gain service` — YAML edits will be ignored after a restart.
 
 ---
 
@@ -111,3 +115,5 @@ All parameters are categorized below by functional area.
 | `sleep_temp` | float | `None` | Target temperature for `Sleep` preset. |
 | `activity_temp` | float | `None` | Target temperature for `Activity` preset. |
 | `debug` | boolean | `false` | Exposes internal PID values (`pid_p`, `pid_i`, `pid_d`, `pid_e`, `pid_dt`) as state attributes. |
+
+> Note: YAML values for preset temperatures) are only used when the thermostat is created for the first time. For an existing thermostat, change them via the "Configure" button in the UI or the `smart_thermostat.set_pid_gain service` — YAML edits will be ignored after a restart.
