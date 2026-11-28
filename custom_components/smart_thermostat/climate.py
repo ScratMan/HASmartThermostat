@@ -907,8 +907,14 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 isinstance(old_state.attributes.get("pid_i"), (float, int))
                 and self._pid_controller is not None
             ):
-                self._i = float(old_state.attributes.get("pid_i", 0))
-                self._pid_controller.integral = self._i
+                self._p, self._i, self._d = [
+                    float(old_state.attributes.get(k, 0))
+                    for k in ("pid_p", "pid_i", "pid_d")
+                ]
+                self._pid_controller._proportional = self._p
+                self._pid_controller._integral = self._i
+                self._pid_controller._derivative = self._d
+                self._pid_output = self._p + self._i + self._d
             if old_state.state in [HVACMode.HEAT, HVACMode.COOL, HVACMode.OFF]:
                 self._apply_hvac_mode_state(old_state.state)
             else:
