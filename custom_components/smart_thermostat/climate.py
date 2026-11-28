@@ -496,9 +496,13 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._force_off_state = kwargs.get("force_off_state", True)
         self._keep_alive = kwargs.get("keep_alive", timedelta(seconds=60))
         self._sampling_period = kwargs.get("sampling_period", timedelta(seconds=0))
-        self._sensor_stall = kwargs.get(
-            "sensor_stall", timedelta(hours=6)
-        ).total_seconds()
+        sensor_stall = kwargs.get("sensor_stall")
+        if isinstance(sensor_stall, timedelta):
+            self._sensor_stall = sensor_stall.total_seconds()
+        elif sensor_stall is not None:
+            self._sensor_stall = float(sensor_stall)
+        else:
+            self._sensor_stall = timedelta(hours=6).total_seconds()
         self._output_safety = kwargs.get("output_safety")
         self._hvac_mode = kwargs.get("initial_hvac_mode", None)
         self._saved_target_temp = kwargs.get("target_temp", None) or kwargs.get(
