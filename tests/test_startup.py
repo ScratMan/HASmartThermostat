@@ -10,10 +10,24 @@ from homeassistant.components.climate import (
 from homeassistant.components.climate import (
     DOMAIN as CLIMATE_DOMAIN,
 )
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.components.switch import DOMAIN as SWITCH_DOMAIN
+from homeassistant.const import (
+    EVENT_HOMEASSISTANT_STARTED,
+    STATE_OFF,
+)
+from homeassistant.const import (
+    SERVICE_TURN_OFF as SWITCH_TURN_OFF,
+)
+from homeassistant.const import (
+    SERVICE_TURN_ON as SWITCH_TURN_ON,
+)
 from homeassistant.core import CoreState, State
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant.common import async_mock_service, mock_restore_cache
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_mock_service,
+    mock_restore_cache,
+)
 
 from custom_components.smart_thermostat.const import DOMAIN
 
@@ -129,3 +143,73 @@ async def test_control_runs_when_ha_is_already_running(hass):
     assert (
         hass.states.get("climate.test_thermostat").attributes["control_output"] == 8.8
     )
+
+
+async def test_startup_restoration_with_ke_and_sampling_period(hass):
+    """Verify PID output is correctly restored on startup when sampling_period and Ke are active."""
+    # 1. Mock restored state from previous HA session (I = -18.7, P = 0, D = 0)
+    old_state = State(
+        "climate.boiler_thermostat",
+        HVACMode.HEAT,
+        {
+            ATTR_TEMPERATURE: 17.0,
+            "pid_p": 0.0,
+            "pid_i": -18.7,
+            "pid_d": 0.0,
+            "pid_mode": "auto",
+        },
+    )
+
+    mock_restore_cache(hass, [old_state])
+
+    # 2. Setup mock config entry with options dictionary
+    hass.states.async_set("switch.boiler_heat_demand", STATE_OFF)
+    config_data = {
+        "name": "Boiler thermostat",
+        "heater": "switch.boiler_heat_demand",
+        "target_sensor": "sensor.reference_temperature",
+        "outdoor_sensor": "sensor.outdoor_temperature",
+        "kp": 50.0,
+        "ki": 0.0035,
+        "kd": 0.0,
+        "ke": 1.2,
+        "keep_alive": {"seconds": 60},
+        "sampling_period": {"seconds": 60},
+        "sensor_stall": {"hours": 6},
+        "pwm": {"minutes": 30},
+        "min_cycle_duration": {"minutes": 3},
+        "min_off_cycle_duration": {"minutes": 10},
+    }
+
+    entry = MockConfigEntry(
+        domain="smart_thermostat",
+        data=config_data,
+        options=config_data,
+    )
+    entry.add_to_hass(hass)
+    async_mock_service(hass, SWITCH_DOMAIN, SWITCH_TURN_ON)
+    async_mock_service(hass, SWITCH_DOMAIN, SWITCH_TURN_OFF)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    # 3. Inject temperature states matching the issue condition
+    hass.states.async_set("sensor.reference_temperature", "17.0")
+    hass.states.async_set("sensor.outdoor_temperature", "1.4")
+    await hass.async_block_till_done()
+
+    # Trigger HA start event to run initial control pass
+    hass.bus.async_fire("homeassistant_started")
+    await hass.async_block_till_done()
+
+    # 4. Assertions
+    climate_state = hass.states.get("climate.boiler_thermostat")
+    assert climate_state is not None
+
+    # pid_output (-18.7) + Ke (18.72) = 0.02 -> rounded to 0.0%
+    assert climate_state.attributes.get("control_output") == 0.0
+    assert climate_state.attributes.get("pid_i") == -18.7
+
+    # Ensure heater switch was NOT turned on at startup
+    heater_state = hass.states.get("switch.boiler_heat_demand")
+    assert heater_state is not None
+    assert heater_state.state == STATE_OFF
