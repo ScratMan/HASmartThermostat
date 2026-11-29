@@ -228,21 +228,18 @@ class PID:
             self._integral += self._Ki * effective_error * self._dt
 
         # 5. Apply mode-dependent integral bounds (out_min - E <= I <= out_max - E)
+        i_min = self._out_min - self._external
+        i_max = self._out_max - self._external
+
+        if i_min > i_max:
+            i_min, i_max = i_max, i_min
+
         if self._Ki:
-            i_min = self._out_min - self._external
-            i_max = self._out_max - self._external
-
-            if i_min > i_max:
-                i_min, i_max = i_max, i_min
-
             self._integral = max(min(self._integral, i_max), i_min)
 
         # 6. Final PID Output
         self._output = self._proportional + self._integral + self._derivative
-        self._output = max(
-            self._out_min - self._external,
-            min(self._output, self._out_max - self._external),
-        )
+        self._output = max(i_min, min(self._output, i_max))
         self._last_error = self._error
         return self._output, True
 

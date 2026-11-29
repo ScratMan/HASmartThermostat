@@ -26,6 +26,7 @@ def test_pid_setpoint_change_trapezoidal_and_unwinding():
     assert updated is True
     assert pid.integral == pytest.approx(0.0)
     assert pid.external == pytest.approx(13.5)
+    assert out == pytest.approx(10.0)
 
     # 2. t1 = t0 + 900s (05:45): New sensor report at 23.9°C (Error = +0.1°C)
     # Trapezoidal rule: average between +0.2 and +0.1 = +0.15°C over 900s
@@ -59,6 +60,7 @@ def test_pid_setpoint_change_trapezoidal_and_unwinding():
     # 4. t2 (06:00:00.001): CLOSING STEP 2 - Apply new setpoint at 21.0°C with dt = 0
     # Error flips to -2.9°C (21.0 - 23.9), but dt=0: the integral MUST NOT DROP!
     # Setpoint 21°C, Ext 15°C -> E = 1.5 * (21 - 15) = +9.0
+    # PID output is clamped to (out_min - E) = 0.0 - 9.0 = -9.0 so PID + E = 0.0 in climate
     ext_15_sp_21 = 9.0
     out, updated = pid.calc(
         input_val=23.9,
@@ -70,7 +72,7 @@ def test_pid_setpoint_change_trapezoidal_and_unwinding():
     assert pid.integral == pytest.approx(68.8)
     assert pid.derivative == pytest.approx(0.0)  # No derivative kick
     assert pid.external == pytest.approx(9.0)  # 1.5 * (21.0 - 15.0)
-    assert out == pytest.approx(0.0)  # PID output clamped at out_min=0.0
+    assert out == pytest.approx(-9.0)  # PID output clamped at out_min - E (-9.0)
 
     # 5. t3 = t2 + 900s (06:15): Next sensor report during cooldown (23.0°C)
     # Total unclamped output = P (-100) + I (68.8) + E (9.0) = -22.2 <= 0.
@@ -84,6 +86,7 @@ def test_pid_setpoint_change_trapezoidal_and_unwinding():
         external=ext_15_sp_21,
     )
     assert pid.integral == pytest.approx(68.8)
+    assert out == pytest.approx(-9.0)
 
     # 6. t4 = t3 + 1800s (06:45): Room cools further to 22.5°C (Error = -1.5°C)
     # Total unclamped output before integral update = P (-75) + I (68.8) + E (9.0) = +2.8 > 0.
@@ -99,6 +102,7 @@ def test_pid_setpoint_change_trapezoidal_and_unwinding():
         external=ext_15_sp_21,
     )
     assert pid.integral == pytest.approx(5.8)
+    assert out == pytest.approx(-9.0)
 
 
 def test_trapezoidal_rule_sudden_heat_spike():
