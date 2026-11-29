@@ -1032,6 +1032,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
             # Restoration of last_switch_cycle_time
             restored_cycle_time = old_state.attributes.get("last_switch_cycle_time")
+            restored_switch_state = old_state.attributes.get("last_switch_state")
             if restored_cycle_time is not None:
                 try:
                     dt_str = str(restored_cycle_time)
@@ -1040,6 +1041,8 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     if elapsed >= 0:
                         self._last_switch_cycle_timestamp = restored_posix
                         self._last_switch_cycle_time = time.monotonic() - elapsed
+                        if isinstance(restored_switch_state, bool):
+                            self._last_switch_state = restored_switch_state
                 except (ValueError, TypeError) as ex:
                     _LOGGER.warning(
                         "%s: Could not restore last_switch_cycle_time from %s: %s",
@@ -1317,6 +1320,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 if self._last_switch_cycle_timestamp is not None
                 else None
             ),
+            "last_switch_state": self._last_switch_state,
         }
         if any([self._kp_cool, self._ki_cool, self._kd_cool, self._ke_cool]):
             device_state_attributes.update(
