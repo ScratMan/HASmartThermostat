@@ -582,6 +582,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
         # Timers state tracking
         self._last_switch_cycle_time = None
+        self._last_switch_cycle_timestamp = None
         self._last_switch_state = None
         self._last_analog_state = None
         self._last_analog_cycle_time = None
@@ -1029,6 +1030,24 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     old_state.attributes.get("pid_mode", "auto")
                 ).lower()
 
+            # Restoration of last_switch_cycle_time
+            restored_cycle_time = old_state.attributes.get("last_switch_cycle_time")
+            if restored_cycle_time is not None:
+                try:
+                    dt_str = str(restored_cycle_time)
+                    restored_posix = datetime.fromisoformat(dt_str).timestamp()
+                    elapsed = time.time() - restored_posix
+                    if elapsed >= 0:
+                        self._last_switch_cycle_timestamp = restored_posix
+                        self._last_switch_cycle_time = time.monotonic() - elapsed
+                except (ValueError, TypeError) as ex:
+                    _LOGGER.warning(
+                        "%s: Could not restore last_switch_cycle_time from %s: %s",
+                        self.entity_id,
+                        restored_cycle_time,
+                        ex,
+                    )
+
         else:
             # No previous state, try and restore defaults
             if self._target_temp is None:
@@ -1293,6 +1312,11 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             "pid_mode": self.pid_mode,
             "pid_i": 0 if self._autotune != "none" else self.pid_control_i,
             "derivative_filter": self._derivative_filter_seconds,
+            "last_switch_cycle_time": (
+                datetime.fromtimestamp(self._last_switch_cycle_timestamp).isoformat()
+                if self._last_switch_cycle_timestamp is not None
+                else None
+            ),
         }
         if any([self._kp_cool, self._ki_cool, self._kd_cool, self._ke_cool]):
             device_state_attributes.update(
@@ -2071,6 +2095,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         """Remember the last known state of the switch devices and when it changed."""
         self._last_switch_state = active
         self._last_switch_cycle_time = time.monotonic()
+        self._last_switch_cycle_timestamp = time.time()  # Absolute POSIX timestamp
 
     def _mark_analog_state(self, active: bool) -> None:
         """Remember the last known state of the analog devices and when it changed."""
