@@ -21,8 +21,8 @@ jobs:
 
       - name: Commit and push changes
         run: |
-          git config local user.email "action@github.com"
-          git config local user.name "GitHub Action"
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
           git add custom_components/smart_thermostat/manifest.json
           git commit -m "chore(release): bump manifest version to ${{ github.ref_name }}"
           git push
