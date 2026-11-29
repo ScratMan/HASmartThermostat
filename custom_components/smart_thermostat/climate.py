@@ -15,6 +15,7 @@ import voluptuous as vol
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
     ATTR_PRESET_MODE,
+    ATTR_TARGET_TEMP_STEP,
     PLATFORM_SCHEMA,
     PRESET_ACTIVITY,
     PRESET_AWAY,
@@ -34,11 +35,11 @@ from homeassistant.components.climate import (
 from homeassistant.components.climate import (
     DOMAIN as CLIMATE_DOMAIN,
 )
-from homeassistant.components.fan import ATTR_PERCENTAGE
+from homeassistant.components.fan import ATTR_PERCENTAGE, FanEntityFeature
 from homeassistant.components.fan import DOMAIN as FAN_DOMAIN
 from homeassistant.components.fan import SERVICE_TURN_ON as SERVICE_TURN_FAN_ON
 from homeassistant.components.input_number import DOMAIN as INPUT_NUMBER_DOMAIN
-from homeassistant.components.light import ATTR_BRIGHTNESS_PCT
+from homeassistant.components.light import ATTR_BRIGHTNESS_PCT, LightEntityFeature
 from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
 from homeassistant.components.light import SERVICE_TURN_ON as SERVICE_TURN_LIGHT_ON
 from homeassistant.components.number.const import ATTR_VALUE, SERVICE_SET_VALUE
@@ -48,6 +49,7 @@ from homeassistant.components.valve import (
     SERVICE_CLOSE_VALVE,
     SERVICE_OPEN_VALVE,
     SERVICE_SET_VALVE_POSITION,
+    ValveEntityFeature,
 )
 from homeassistant.components.valve import DOMAIN as VALVE_DOMAIN
 from homeassistant.components.valve.const import ValveState
@@ -105,10 +107,15 @@ _DURATION_KEYS = (
     const.CONF_MIN_OFF_CYCLE_DURATION,
     const.CONF_MIN_CYCLE_DURATION_PID_OFF,
     const.CONF_MIN_OFF_CYCLE_DURATION_PID_OFF,
+    const.CONF_MIN_CYCLE_DURATION_COOL,
+    const.CONF_MIN_OFF_CYCLE_DURATION_COOL,
+    const.CONF_MIN_CYCLE_DURATION_PID_OFF_COOL,
+    const.CONF_MIN_OFF_CYCLE_DURATION_PID_OFF_COOL,
     const.CONF_KEEP_ALIVE,
     const.CONF_SAMPLING_PERIOD,
     const.CONF_SENSOR_STALL,
     const.CONF_PWM,
+    const.CONF_PWM_COOL,
     const.CONF_LOOKBACK,
     const.CONF_DERIVATIVE_FILTER,
 )
@@ -155,25 +162,76 @@ def _normalize_config(config: Mapping[str, Any]) -> dict[str, Any]:
     return normalized
 
 
+def _get_with_default(config: Mapping[str, Any], key: str, default: Any) -> Any:
+    """Return configured value or fallback default if missing or None."""
+    val = config.get(key)
+    return default if val is None else val
+
+
 def _build_parameters(hass: HomeAssistant, config: Mapping[str, Any]) -> dict[str, Any]:
     """Build SmartThermostat constructor parameters from configuration."""
     normalized = _normalize_config(config)
     return {
-        "name": normalized.get(CONF_NAME),
+        # Core identification
+        "name": _get_with_default(normalized, CONF_NAME, const.DEFAULT_NAME),
         "unique_id": normalized.get(CONF_UNIQUE_ID),
         "heater_entity_id": normalized.get(const.CONF_HEATER),
         "cooler_entity_id": normalized.get(const.CONF_COOLER),
-        "invert_heater": normalized.get(const.CONF_INVERT_HEATER),
+        "invert_heater": _get_with_default(normalized, const.CONF_INVERT_HEATER, False),
         "sensor_entity_id": normalized.get(const.CONF_SENSOR),
         "ext_sensor_entity_id": normalized.get(const.CONF_OUTDOOR_SENSOR),
-        "min_temp": normalized.get(const.CONF_MIN_TEMP),
-        "max_temp": normalized.get(const.CONF_MAX_TEMP),
-        "target_temp": normalized.get(const.CONF_TARGET_TEMP),
-        "hot_tolerance": normalized.get(const.CONF_HOT_TOLERANCE),
-        "cold_tolerance": normalized.get(const.CONF_COLD_TOLERANCE),
-        "ac_mode": normalized.get(const.CONF_AC_MODE),
-        "force_off_state": normalized.get(const.CONF_FORCE_OFF_STATE),
-        "min_cycle_duration": normalized.get(const.CONF_MIN_CYCLE_DURATION),
+        # Temperatures & tolerances
+        "min_temp": _get_with_default(
+            normalized, const.CONF_MIN_TEMP, const.DEFAULT_MIN_TEMP
+        ),
+        "max_temp": _get_with_default(
+            normalized, const.CONF_MAX_TEMP, const.DEFAULT_MAX_TEMP
+        ),
+        "target_temp": _get_with_default(
+            normalized, const.CONF_TARGET_TEMP, const.DEFAULT_TARGET_TEMP
+        ),
+        "hot_tolerance": _get_with_default(
+            normalized, const.CONF_HOT_TOLERANCE, const.DEFAULT_TOLERANCE
+        ),
+        "cold_tolerance": _get_with_default(
+            normalized, const.CONF_COLD_TOLERANCE, const.DEFAULT_TOLERANCE
+        ),
+        # Modes & behavior
+        "ac_mode": _get_with_default(normalized, const.CONF_AC_MODE, False),
+        "force_off_state": _get_with_default(
+            normalized, const.CONF_FORCE_OFF_STATE, True
+        ),
+        # Durations with mandatory defaults
+        "min_cycle_duration": _get_with_default(
+            normalized,
+            const.CONF_MIN_CYCLE_DURATION,
+            cv.time_period(const.DEFAULT_MIN_CYCLE_DURATION),
+        ),
+        "keep_alive": _get_with_default(
+            normalized, const.CONF_KEEP_ALIVE, cv.time_period(const.DEFAULT_KEEP_ALIVE)
+        ),
+        "sampling_period": _get_with_default(
+            normalized,
+            const.CONF_SAMPLING_PERIOD,
+            cv.time_period(const.DEFAULT_SAMPLING_PERIOD),
+        ),
+        "sensor_stall": _get_with_default(
+            normalized,
+            const.CONF_SENSOR_STALL,
+            cv.time_period(const.DEFAULT_SENSOR_STALL),
+        ),
+        "pwm": _get_with_default(
+            normalized, const.CONF_PWM, cv.time_period(const.DEFAULT_PWM)
+        ),
+        "lookback": _get_with_default(
+            normalized, const.CONF_LOOKBACK, cv.time_period(const.DEFAULT_LOOKBACK)
+        ),
+        "derivative_filter": _get_with_default(
+            normalized,
+            const.CONF_DERIVATIVE_FILTER,
+            cv.time_period(const.DEFAULT_DERIVATIVE_FILTER),
+        ),
+        # Optional durations (can legitimately be None)
         "min_off_cycle_duration": normalized.get(const.CONF_MIN_OFF_CYCLE_DURATION),
         "min_cycle_duration_pid_off": normalized.get(
             const.CONF_MIN_CYCLE_DURATION_PID_OFF
@@ -181,12 +239,26 @@ def _build_parameters(hass: HomeAssistant, config: Mapping[str, Any]) -> dict[st
         "min_off_cycle_duration_pid_off": normalized.get(
             const.CONF_MIN_OFF_CYCLE_DURATION_PID_OFF
         ),
-        "keep_alive": normalized.get(const.CONF_KEEP_ALIVE),
-        "sampling_period": normalized.get(const.CONF_SAMPLING_PERIOD),
-        "sensor_stall": normalized.get(const.CONF_SENSOR_STALL),
-        "output_safety": normalized.get(const.CONF_OUTPUT_SAFETY),
+        "min_cycle_duration_cool": normalized.get(const.CONF_MIN_CYCLE_DURATION_COOL),
+        "min_off_cycle_duration_cool": normalized.get(
+            const.CONF_MIN_OFF_CYCLE_DURATION_COOL
+        ),
+        "min_cycle_duration_pid_off_cool": normalized.get(
+            const.CONF_MIN_CYCLE_DURATION_PID_OFF_COOL
+        ),
+        "min_off_cycle_duration_pid_off_cool": normalized.get(
+            const.CONF_MIN_OFF_CYCLE_DURATION_PID_OFF_COOL
+        ),
+        "pwm_cool": normalized.get(const.CONF_PWM_COOL),
+        # Output & Safety
+        "output_safety": _get_with_default(
+            normalized, const.CONF_OUTPUT_SAFETY, const.DEFAULT_OUTPUT_SAFETY
+        ),
         "initial_hvac_mode": normalized.get(const.CONF_INITIAL_HVAC_MODE),
-        "preset_sync_mode": normalized.get(const.CONF_PRESET_SYNC_MODE),
+        "preset_sync_mode": _get_with_default(
+            normalized, const.CONF_PRESET_SYNC_MODE, const.DEFAULT_PRESET_SYNC_MODE
+        ),
+        # Presets (Optional)
         "away_temp": normalized.get(const.CONF_AWAY_TEMP),
         "eco_temp": normalized.get(const.CONF_ECO_TEMP),
         "boost_temp": normalized.get(const.CONF_BOOST_TEMP),
@@ -194,25 +266,45 @@ def _build_parameters(hass: HomeAssistant, config: Mapping[str, Any]) -> dict[st
         "home_temp": normalized.get(const.CONF_HOME_TEMP),
         "sleep_temp": normalized.get(const.CONF_SLEEP_TEMP),
         "activity_temp": normalized.get(const.CONF_ACTIVITY_TEMP),
+        # System unit & precision
         "precision": normalized.get(const.CONF_PRECISION),
         "target_temp_step": normalized.get(const.CONF_TARGET_TEMP_STEP),
         "unit": hass.config.units.temperature_unit,
-        "output_precision": normalized.get(const.CONF_OUTPUT_PRECISION),
-        "output_min": normalized.get(const.CONF_OUTPUT_MIN),
-        "output_max": normalized.get(const.CONF_OUTPUT_MAX),
+        "output_precision": _get_with_default(
+            normalized, const.CONF_OUTPUT_PRECISION, const.DEFAULT_OUTPUT_PRECISION
+        ),
+        "output_min": _get_with_default(
+            normalized, const.CONF_OUTPUT_MIN, const.DEFAULT_OUTPUT_MIN
+        ),
+        "output_max": _get_with_default(
+            normalized, const.CONF_OUTPUT_MAX, const.DEFAULT_OUTPUT_MAX
+        ),
+        # Output clamps (Can be numeric, entity_id, or None)
         "output_clamp_low": normalized.get(const.CONF_OUT_CLAMP_LOW),
         "output_clamp_high": normalized.get(const.CONF_OUT_CLAMP_HIGH),
-        "kp": normalized.get(const.CONF_KP),
-        "ki": normalized.get(const.CONF_KI),
-        "kd": normalized.get(const.CONF_KD),
-        "ke": normalized.get(const.CONF_KE),
-        "pwm": normalized.get(const.CONF_PWM),
-        "boost_pid_off": normalized.get(const.CONF_BOOST_PID_OFF),
-        "autotune": normalized.get(const.CONF_AUTOTUNE),
-        "noiseband": normalized.get(const.CONF_NOISEBAND),
-        "lookback": normalized.get(const.CONF_LOOKBACK),
-        "derivative_filter": normalized.get(const.CONF_DERIVATIVE_FILTER),
-        const.CONF_DEBUG: normalized.get(const.CONF_DEBUG),
+        "output_min_cool": normalized.get(const.CONF_OUTPUT_MIN_COOL),
+        "output_max_cool": normalized.get(const.CONF_OUTPUT_MAX_COOL),
+        "output_clamp_low_cool": normalized.get(const.CONF_OUT_CLAMP_LOW_COOL),
+        "output_clamp_high_cool": normalized.get(const.CONF_OUT_CLAMP_HIGH_COOL),
+        # Heat PID gains
+        "kp": _get_with_default(normalized, const.CONF_KP, const.DEFAULT_KP),
+        "ki": _get_with_default(normalized, const.CONF_KI, const.DEFAULT_KI),
+        "kd": _get_with_default(normalized, const.CONF_KD, const.DEFAULT_KD),
+        "ke": _get_with_default(normalized, const.CONF_KE, const.DEFAULT_KE),
+        # Cool PID gains (Optional)
+        "kp_cool": normalized.get(const.CONF_KP_COOL),
+        "ki_cool": normalized.get(const.CONF_KI_COOL),
+        "kd_cool": normalized.get(const.CONF_KD_COOL),
+        "ke_cool": normalized.get(const.CONF_KE_COOL),
+        # Tuning & Flags
+        "boost_pid_off": _get_with_default(normalized, const.CONF_BOOST_PID_OFF, False),
+        "autotune": _get_with_default(
+            normalized, const.CONF_AUTOTUNE, const.DEFAULT_AUTOTUNE
+        ),
+        "noiseband": _get_with_default(
+            normalized, const.CONF_NOISEBAND, const.DEFAULT_NOISEBAND
+        ),
+        const.CONF_DEBUG: _get_with_default(normalized, const.CONF_DEBUG, False),
     }
 
 
@@ -225,6 +317,10 @@ def _register_entity_services(platform: entity_platform.EntityPlatform) -> None:
             vol.Optional("ki"): vol.Coerce(float),
             vol.Optional("kd"): vol.Coerce(float),
             vol.Optional("ke"): vol.Coerce(float),
+            vol.Optional("kp_cool"): vol.Coerce(float),
+            vol.Optional("ki_cool"): vol.Coerce(float),
+            vol.Optional("kd_cool"): vol.Coerce(float),
+            vol.Optional("ke_cool"): vol.Coerce(float),
         },
         "async_set_pid",
     )
@@ -322,6 +418,18 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
         vol.Optional(const.CONF_MIN_OFF_CYCLE_DURATION_PID_OFF): vol.All(
             cv.time_period, cv.positive_timedelta
         ),
+        vol.Optional(const.CONF_MIN_CYCLE_DURATION_COOL): vol.All(
+            cv.time_period, cv.positive_timedelta
+        ),
+        vol.Optional(const.CONF_MIN_OFF_CYCLE_DURATION_COOL): vol.All(
+            cv.time_period, cv.positive_timedelta
+        ),
+        vol.Optional(const.CONF_MIN_CYCLE_DURATION_PID_OFF_COOL): vol.All(
+            cv.time_period, cv.positive_timedelta
+        ),
+        vol.Optional(const.CONF_MIN_OFF_CYCLE_DURATION_PID_OFF_COOL): vol.All(
+            cv.time_period, cv.positive_timedelta
+        ),
         vol.Required(const.CONF_KEEP_ALIVE): vol.All(
             cv.time_period, cv.positive_timedelta
         ),
@@ -368,11 +476,26 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
         vol.Optional(const.CONF_OUT_CLAMP_HIGH): vol.Maybe(
             vol.Any(vol.Coerce(float), cv.entity_id)
         ),
+        vol.Optional(const.CONF_OUTPUT_MIN_COOL): vol.Coerce(float),
+        vol.Optional(const.CONF_OUTPUT_MAX_COOL): vol.Coerce(float),
+        vol.Optional(const.CONF_OUT_CLAMP_LOW_COOL): vol.Maybe(
+            vol.Any(vol.Coerce(float), cv.entity_id)
+        ),
+        vol.Optional(const.CONF_OUT_CLAMP_HIGH_COOL): vol.Maybe(
+            vol.Any(vol.Coerce(float), cv.entity_id)
+        ),
         vol.Optional(const.CONF_KP, default=const.DEFAULT_KP): vol.Coerce(float),
         vol.Optional(const.CONF_KI, default=const.DEFAULT_KI): vol.Coerce(float),
         vol.Optional(const.CONF_KD, default=const.DEFAULT_KD): vol.Coerce(float),
         vol.Optional(const.CONF_KE, default=const.DEFAULT_KE): vol.Coerce(float),
         vol.Optional(const.CONF_PWM, default=const.DEFAULT_PWM): vol.All(
+            cv.time_period, cv.positive_timedelta
+        ),
+        vol.Optional(const.CONF_KP_COOL): vol.Coerce(float),
+        vol.Optional(const.CONF_KI_COOL): vol.Coerce(float),
+        vol.Optional(const.CONF_KD_COOL): vol.Coerce(float),
+        vol.Optional(const.CONF_KE_COOL): vol.Coerce(float),
+        vol.Optional(const.CONF_PWM_COOL): vol.All(
             cv.time_period, cv.positive_timedelta
         ),
         vol.Optional(const.CONF_BOOST_PID_OFF, default=False): cv.boolean,
@@ -426,47 +549,63 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
     def __init__(self, **kwargs):
         """Initialize the thermostat."""
-        self._name = kwargs.get("name")
-        self._unique_id = kwargs.get("unique_id", "none")
-        self._heater_entity_id = kwargs.get("heater_entity_id", [])
-        self._cooler_entity_id = kwargs.get("cooler_entity_id", [])
-        self._heater_polarity_invert = kwargs.get("invert_heater", False)
+        self._name = kwargs["name"]
+        self._unique_id = kwargs.get("unique_id") or "none"
+        self._heater_entity_id = kwargs.get("heater_entity_id") or []
+        self._cooler_entity_id = kwargs.get("cooler_entity_id") or []
+        self._heater_polarity_invert = kwargs["invert_heater"]
         self._sensor_entity_id = kwargs.get("sensor_entity_id", "")
         self._ext_sensor_entity_id = kwargs.get("ext_sensor_entity_id", "")
+
         if self._unique_id == "none":
             self._unique_id = slugify(f"{DOMAIN}_{self._name}_{self._heater_entity_id}")
-        self._ac_mode = kwargs.get("ac_mode", False)
-        self._force_off_state = kwargs.get("force_off_state", True)
-        self._keep_alive = kwargs.get("keep_alive", timedelta(seconds=60))
-        self._sampling_period = kwargs.get("sampling_period", timedelta(seconds=0))
-        self._sensor_stall = kwargs.get(
-            "sensor_stall", timedelta(hours=6)
-        ).total_seconds()
-        self._output_safety = kwargs.get("output_safety")
-        self._hvac_mode = kwargs.get("initial_hvac_mode", None)
-        self._saved_target_temp = kwargs.get("target_temp", None) or kwargs.get(
-            "away_temp", None
-        )
+
+        self._ac_mode = kwargs["ac_mode"]
+        self._force_off_state = kwargs["force_off_state"]
+
+        # Safe conversion of mandatory durational parameters
+        self._keep_alive = kwargs["keep_alive"]
+        self._sampling_period = kwargs["sampling_period"]
+        self._sensor_stall = kwargs["sensor_stall"].total_seconds()
+        self._pwm = kwargs["pwm"].total_seconds()
+        self._lookback = kwargs["lookback"].total_seconds()
+
+        self._derivative_filter = kwargs["derivative_filter"]
+        self._derivative_filter_seconds = self._derivative_filter.total_seconds()
+
+        self._output_safety = kwargs["output_safety"]
+        self._hvac_mode = kwargs.get("initial_hvac_mode")
+        self._saved_target_temp = kwargs.get("target_temp") or kwargs.get("away_temp")
         self._temp_precision = kwargs.get("precision")
         self._target_temperature_step = kwargs.get("target_temp_step")
-        self._debug = kwargs.get(const.CONF_DEBUG)
-        self._derivative_filter = kwargs.get("derivative_filter")
-        if isinstance(self._derivative_filter, timedelta):
-            self._derivative_filter_seconds = self._derivative_filter.total_seconds()
-        else:
-            self._derivative_filter_seconds = 0.0
-        # None means no device state change was recorded yet: PWM starts a fresh cycle
-        # and the first transition always goes through.
-        self._last_heat_cycle_time = None
-        self._last_device_state = None
-        self._min_on_cycle_duration_pid_on = kwargs.get(
-            "min_cycle_duration"
-        ) or timedelta(seconds=0)
+        self._debug = kwargs["debug"]
+
+        # Timers state tracking
+        self._last_switch_cycle_time = None
+        self._last_switch_cycle_timestamp = None
+        self._last_switch_state = None
+        self._last_analog_state = None
+        self._last_analog_cycle_time = None
+
+        # Mandatory / Optional cycle durations
+        self._min_on_cycle_duration_pid_on = kwargs["min_cycle_duration"]
         self._min_off_cycle_duration_pid_on = kwargs.get("min_off_cycle_duration")
         self._min_on_cycle_duration_pid_off = kwargs.get("min_cycle_duration_pid_off")
         self._min_off_cycle_duration_pid_off = kwargs.get(
             "min_off_cycle_duration_pid_off"
         )
+
+        self._min_on_cycle_duration_pid_on_cool = kwargs.get("min_cycle_duration_cool")
+        self._min_off_cycle_duration_pid_on_cool = kwargs.get(
+            "min_off_cycle_duration_cool"
+        )
+        self._min_on_cycle_duration_pid_off_cool = kwargs.get(
+            "min_cycle_duration_pid_off_cool"
+        )
+        self._min_off_cycle_duration_pid_off_cool = kwargs.get(
+            "min_off_cycle_duration_pid_off_cool"
+        )
+
         self._active = False
         self._trigger_source = None
         self._current_temp = None
@@ -476,20 +615,18 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._last_pid_calc_time = None
         self._ext_temp = None
         self._temp_lock = asyncio.Lock()
-        self._min_temp = self.set_none_params_default(
-            kwargs, "min_temp", const.DEFAULT_MIN_TEMP
-        )
-        self._max_temp = self.set_none_params_default(
-            kwargs, "max_temp", const.DEFAULT_MAX_TEMP
-        )
-        self._target_temp = self.set_none_params_default(
-            kwargs, "target_temp", const.DEFAULT_TARGET_TEMP
-        )
+
+        self._min_temp = kwargs["min_temp"]
+        self._max_temp = kwargs["max_temp"]
+        self._target_temp = kwargs["target_temp"]
         self._unit = kwargs.get("unit")
+
         self._support_flags = ClimateEntityFeature.TARGET_TEMPERATURE
         self._support_flags |= ClimateEntityFeature.TURN_OFF
         self._support_flags |= ClimateEntityFeature.TURN_ON
         self._attr_preset_mode = "none"
+
+        # Presets (Optional)
         self._away_temp = kwargs.get("away_temp")
         self._eco_temp = kwargs.get("eco_temp")
         self._boost_temp = kwargs.get("boost_temp")
@@ -497,8 +634,9 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._home_temp = kwargs.get("home_temp")
         self._sleep_temp = kwargs.get("sleep_temp")
         self._activity_temp = kwargs.get("activity_temp")
-        self._preset_sync_mode = kwargs.get("preset_sync_mode")
-        if True in [
+        self._preset_sync_mode = kwargs["preset_sync_mode"]
+
+        if any(
             temp is not None
             for temp in [
                 self._away_temp,
@@ -509,41 +647,56 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 self._sleep_temp,
                 self._activity_temp,
             ]
-        ]:
+        ):
             self._support_flags |= ClimateEntityFeature.PRESET_MODE
 
-        self._output_precision = int(
-            self.set_none_params_default(
-                kwargs, "output_precision", const.DEFAULT_OUTPUT_PRECISION
-            )
-        )
-        self._output_min = self.set_none_params_default(
-            kwargs, "output_min", const.DEFAULT_OUTPUT_MIN
-        )
-        self._output_max = self.set_none_params_default(
-            kwargs, "output_max", const.DEFAULT_OUTPUT_MAX
-        )
-        self._output_clamp_low = self.set_none_params_default(
-            kwargs, "output_clamp_low", self._output_min
-        )
-        self._output_clamp_high = self.set_none_params_default(
-            kwargs, "output_clamp_high", self._output_max
-        )
-        self._difference = self._output_max - self._output_min
-        self._pid_out_min = self._pid_clamp_low = self.__clamp_low_value__ = (
+        self._output_precision = int(kwargs["output_precision"])
+        self._output_min = kwargs["output_min"]
+        self._output_max = kwargs["output_max"]
+
+        self._output_clamp_low = (
             self._output_min
+            if kwargs.get("output_clamp_low") is None
+            else kwargs["output_clamp_low"]
         )
-        self._pid_out_max = self._pid_clamp_high = self.__clamp_high_value__ = (
+        self._output_clamp_high = (
             self._output_max
+            if kwargs.get("output_clamp_high") is None
+            else kwargs["output_clamp_high"]
         )
 
-        if self._heater_entity_id is not None and self._cooler_entity_id is not None:
-            # If both heater and cooler are defined, or if ac_mode is enabled, we support both heat and cool modes
+        out_min_cool = kwargs.get("output_min_cool")
+        self._output_min_cool = -abs(out_min_cool) if out_min_cool is not None else None
+        out_max_cool = kwargs.get("output_max_cool")
+        self._output_max_cool = -abs(out_max_cool) if out_max_cool is not None else None
+
+        out_clamp_low_cool = kwargs.get("output_clamp_low_cool")
+        self._output_clamp_low_cool = (
+            -abs(out_clamp_low_cool)
+            if isinstance(out_clamp_low_cool, (int, float))
+            else out_clamp_low_cool
+        )
+        out_clamp_high_cool = kwargs.get("output_clamp_high_cool")
+        self._output_clamp_high_cool = (
+            -abs(out_clamp_high_cool)
+            if isinstance(out_clamp_high_cool, (int, float))
+            else out_clamp_high_cool
+        )
+
+        self._difference = self._output_max - self._output_min
+        self._pid_out_min = self._pid_clamp_low = self.__clamp_low_value__ = (
+            self.__clamp_low_value_cool__
+        ) = self._output_min
+        self._pid_out_max = self._pid_clamp_high = self.__clamp_high_value__ = (
+            self.__clamp_high_value_cool__
+        ) = self._output_max
+
+        if self._heater_entity_id and self._cooler_entity_id:
             self._attr_hvac_modes = [HVACMode.HEAT, HVACMode.COOL, HVACMode.OFF]
-        elif self._ac_mode or self._cooler_entity_id is not None:
+        elif self._ac_mode or self._cooler_entity_id:
             self._attr_hvac_modes = [HVACMode.COOL, HVACMode.OFF]
             self._ac_mode = True
-        elif self._heater_entity_id is not None:
+        elif self._heater_entity_id:
             self._attr_hvac_modes = [HVACMode.HEAT, HVACMode.OFF]
         else:
             _LOGGER.error(
@@ -554,19 +707,33 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             self._pid_out_min = 0
             self._pid_out_max = 0
             self._ac_mode = False
+
         self._last_active_hvac = None
-        self._kp = kwargs.get("kp", 100)
-        self._ki = kwargs.get("ki", 0)
-        self._kd = kwargs.get("kd", 0)
-        self._ke = kwargs.get("ke", 0)
-        self._pwm = kwargs.get("pwm", timedelta(minutes=15)).total_seconds()
+        self._pid_mode = "auto"
+
+        # Mandatory Heat Gains
+        self._kp = kwargs["kp"]
+        self._ki = kwargs["ki"]
+        self._kd = kwargs["kd"]
+        self._ke = kwargs["ke"]
+
+        # Optional Cool Gains
+        self._kp_cool = kwargs.get("kp_cool")
+        self._ki_cool = kwargs.get("ki_cool")
+        self._kd_cool = kwargs.get("kd_cool")
+        self._ke_cool = kwargs.get("ke_cool")
+
+        pwm_cool = kwargs.get("pwm_cool")
+        self._pwm_cool = pwm_cool.total_seconds() if pwm_cool is not None else None
+
         self._p = self._i = self._d = self._e = self._dt = 0
         self._control_output = self._pid_output = self._output_min
         self._force_on = False
         self._force_off = False
-        self._boost_pid_off = kwargs.get("boost_pid_off", False)
-        self._autotune = kwargs.get("autotune", "none").lower()
-        if self._autotune.lower() not in [
+        self._boost_pid_off = kwargs["boost_pid_off"]
+
+        self._autotune = str(kwargs["autotune"]).lower()
+        if self._autotune not in [
             "ziegler-nichols",
             "tyreus-luyben",
             "ciancone-marlin",
@@ -576,22 +743,13 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             "brewing",
         ]:
             self._autotune = "none"
-        self._lookback = kwargs.get("lookback", timedelta(hours=2)).total_seconds()
-        self._noiseband = kwargs.get("noiseband", 0.5)
-        self._cold_tolerance = abs(kwargs.get("cold_tolerance", 0.3))
-        self._hot_tolerance = abs(kwargs.get("hot_tolerance", 0.3))
+
+        self._noiseband = kwargs["noiseband"]
+        self._cold_tolerance = abs(kwargs["cold_tolerance"])
+        self._hot_tolerance = abs(kwargs["hot_tolerance"])
         self._last_sensor_update = time.time()
         self._last_ext_sensor_update = time.time()
-        self._pid_controller = pid_controller.PID(
-            self._kp,
-            self._ki,
-            self._kd,
-            self._ke,
-            self._pid_out_min,
-            self._pid_out_max,
-            self._sampling_period.total_seconds(),
-            self._derivative_filter_seconds,
-        )
+
         if self._autotune != "none":
             self._pid_mode = "off"
             self._pid_autotune = pid_controller.PIDAutotune(
@@ -612,20 +770,55 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             _LOGGER.debug(
                 "%s: PID Gains kp = %s, ki = %s, kd = %s",
                 self.unique_id,
-                self._kp,
-                self._ki,
-                self._kd,
+                self.kp,
+                self.ki,
+                self.kd,
             )
-            self._pid_mode = "auto"
+            self._pid_controller = pid_controller.PID(
+                self.kp,
+                self.ki,
+                self.kd,
+                self.ke,
+                self._pid_out_min,
+                self._pid_out_max,
+                self._sampling_period.total_seconds(),
+                self._derivative_filter_seconds,
+            )
 
-    @staticmethod
-    def set_none_params_default(
-        input_dict: dict, parameter_name: str, default_value: Any
-    ) -> Any:
-        """Set a parameter to a default value if it is None."""
-        if input_dict.get(parameter_name) is None:
-            return default_value
-        return input_dict.get(parameter_name)
+    @property
+    def kp(self) -> float:
+        """Return active Kp depending on current HVAC mode."""
+        return self._get_parameter("kp")
+
+    @property
+    def ki(self) -> float:
+        """Return active Ki depending on current HVAC mode."""
+        return self._get_parameter("ki")
+
+    @property
+    def kd(self) -> float:
+        """Return active Kd depending on current HVAC mode."""
+        return self._get_parameter("kd")
+
+    @property
+    def ke(self) -> float:
+        """Return active Ke depending on current HVAC mode."""
+        return self._get_parameter("ke")
+
+    @property
+    def pwm(self) -> float:
+        """Return active PWM depending on current HVAC mode."""
+        return self._get_parameter("pwm")
+
+    @property
+    def output_min(self) -> float:
+        """Return the minimum output value."""
+        return self._get_parameter("output_min")
+
+    @property
+    def output_max(self) -> float:
+        """Return the maximum output value."""
+        return self._get_parameter("output_max")
 
     async def async_added_to_hass(self):
         """Run when entity about to be added."""
@@ -676,13 +869,13 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     self._async_ext_sensor_changed,
                 )
             )
-        if self._heater_entity_id is not None:
+        if self._heater_entity_id:
             self.async_on_remove(
                 async_track_state_change_event(
                     self.hass, self._heater_entity_id, self._async_switch_changed
                 )
             )
-        if self._cooler_entity_id is not None:
+        if self._cooler_entity_id:
             self.async_on_remove(
                 async_track_state_change_event(
                     self.hass, self._cooler_entity_id, self._async_switch_changed
@@ -700,11 +893,18 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     self.hass, self.calc_pid, self._sampling_period
                 )
             )
-        clamp_entities = [
-            e
-            for e in (self._output_clamp_low, self._output_clamp_high)
-            if isinstance(e, str) and cv.entity_id(e)
-        ]
+        clamp_entities = set(
+            [
+                e
+                for e in (
+                    self._output_clamp_low,
+                    self._output_clamp_high,
+                    self._output_clamp_low_cool,
+                    self._output_clamp_high_cool,
+                )
+                if isinstance(e, str) and cv.entity_id(e)
+            ]
+        )
 
         if clamp_entities:
             for entity_id in clamp_entities:
@@ -761,8 +961,14 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 isinstance(old_state.attributes.get("pid_i"), (float, int))
                 and self._pid_controller is not None
             ):
-                self._i = float(old_state.attributes.get("pid_i", 0))
-                self._pid_controller.integral = self._i
+                self._p, self._i, self._d = [
+                    float(old_state.attributes.get(k, 0))
+                    for k in ("pid_p", "pid_i", "pid_d")
+                ]
+                self._pid_controller._proportional = self._p
+                self._pid_controller._integral = self._i
+                self._pid_controller._derivative = self._d
+                self._pid_output = self._p + self._i + self._d
             if old_state.state in [HVACMode.HEAT, HVACMode.COOL, HVACMode.OFF]:
                 self._apply_hvac_mode_state(old_state.state)
             else:
@@ -788,7 +994,6 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                         gain_value = float(
                             old_state.attributes.get(gain_name, default_value)
                         )
-                        self._pid_controller.set_pid_param(**{gain_name: gain_value})
                         setattr(self, f"_{gain_name}", gain_value)
 
                 for gain_name, default_value in [
@@ -799,6 +1004,24 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 ]:
                     restore_pid_gains(gain_name, default_value)
 
+                if any(
+                    [
+                        old_state.attributes.get("kp_cool") is not None,
+                        old_state.attributes.get("ki_cool") is not None,
+                        old_state.attributes.get("kd_cool") is not None,
+                        old_state.attributes.get("ke_cool") is not None,
+                    ]
+                ):
+                    for gain_name, default_value in [
+                        ("kp_cool", None),
+                        ("ki_cool", None),
+                        ("kd_cool", None),
+                        ("ke_cool", None),
+                    ]:
+                        restore_pid_gains(gain_name, default_value)
+
+                self._pid_controller.set_pid_param(self.kp, self.ki, self.kd, self.ke)
+
             if str(old_state.attributes.get("pid_mode", "auto")).lower() in [
                 "auto",
                 "off",
@@ -806,6 +1029,27 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 self._pid_mode = str(
                     old_state.attributes.get("pid_mode", "auto")
                 ).lower()
+
+            # Restoration of last_switch_cycle_time
+            restored_cycle_time = old_state.attributes.get("last_switch_cycle_time")
+            restored_switch_state = old_state.attributes.get("last_switch_state")
+            if restored_cycle_time is not None:
+                try:
+                    dt_str = str(restored_cycle_time)
+                    restored_posix = datetime.fromisoformat(dt_str).timestamp()
+                    elapsed = time.time() - restored_posix
+                    if elapsed >= 0:
+                        self._last_switch_cycle_timestamp = restored_posix
+                        self._last_switch_cycle_time = time.monotonic() - elapsed
+                        if isinstance(restored_switch_state, bool):
+                            self._last_switch_state = restored_switch_state
+                except (ValueError, TypeError) as ex:
+                    _LOGGER.warning(
+                        "%s: Could not restore last_switch_cycle_time from %s: %s",
+                        self.entity_id,
+                        restored_cycle_time,
+                        ex,
+                    )
 
         else:
             # No previous state, try and restore defaults
@@ -960,26 +1204,41 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 presets.update({mode: preset_mode_temp})
         return presets
 
-    @property
-    def _min_on_cycle_duration(self):
-        if self.pid_mode == "off" and self._min_on_cycle_duration_pid_off is not None:
-            return self._min_on_cycle_duration_pid_off
-        return self._min_on_cycle_duration_pid_on
+    def _get_parameter(self, name):
+        pid_mode = "_pid_off" if self.pid_mode == "off" else "_pid_on"
+        cool = "_cool" if self._hvac_mode == HVACMode.COOL else ""
+        for param_name in [
+            f"_{name}{pid_mode}{cool}",
+            f"_{name}_pid_on{cool}",
+            f"_{name}{cool}",
+            f"_{name}{pid_mode}",
+            f"_{name}_pid_on",
+            f"_{name}",
+        ]:
+            if hasattr(self, param_name) and getattr(self, param_name) is not None:
+                return getattr(self, param_name)
+        return
 
     @property
-    def _min_off_cycle_duration(self):
-        if self.pid_mode == "off" and self._min_off_cycle_duration_pid_off is not None:
-            return self._min_off_cycle_duration_pid_off
-        if self.pid_mode == "off" and self._min_on_cycle_duration_pid_off is not None:
-            return self._min_on_cycle_duration_pid_off
-        elif self._min_off_cycle_duration_pid_on is not None:
-            return self._min_off_cycle_duration_pid_on
-        return self._min_on_cycle_duration
+    def min_on_cycle_duration(self):
+        name = "min_on_cycle_duration"
+        value = self._get_parameter(name)
+        if value is None:
+            raise ValueError(f"Parameter {name} is not defined for this thermostat.")
+        return value
+
+    @property
+    def min_off_cycle_duration(self):
+        name = "min_off_cycle_duration"
+        value = self._get_parameter(name)
+        if value is None:
+            return self._get_parameter("min_on_cycle_duration")
+        return value
 
     @property
     def pid_parm(self):
         """Return the pid parameters of the thermostat."""
-        return self._kp, self._ki, self._kd
+        return self.kp, self.ki, self.kd
 
     @property
     def pid_control_p(self):
@@ -1014,7 +1273,12 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
     @property
     def output_clamp_low(self):
         """Return the low clamp value for PID output."""
-        # If a unique_id is used, check entity's value
+        if self._hvac_mode == HVACMode.COOL:
+            if isinstance(self._output_clamp_low_cool, str):
+                return self.__clamp_low_value_cool__
+            if self._output_clamp_low_cool is not None:
+                return self._output_clamp_low_cool
+
         if isinstance(self._output_clamp_low, str):
             return self.__clamp_low_value__
         return self._output_clamp_low
@@ -1022,7 +1286,12 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
     @property
     def output_clamp_high(self):
         """Return the high clamp value for PID output."""
-        # If a unique_id is used, check entity's value
+        if self._hvac_mode == HVACMode.COOL:
+            if isinstance(self._output_clamp_high_cool, str):
+                return self.__clamp_high_value_cool__
+            if self._output_clamp_high_cool is not None:
+                return self._output_clamp_high_cool
+
         if isinstance(self._output_clamp_high, str):
             return self.__clamp_high_value__
         return self._output_clamp_high
@@ -1046,7 +1315,22 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             "pid_mode": self.pid_mode,
             "pid_i": 0 if self._autotune != "none" else self.pid_control_i,
             "derivative_filter": self._derivative_filter_seconds,
+            "last_switch_cycle_time": (
+                datetime.fromtimestamp(self._last_switch_cycle_timestamp).isoformat()
+                if self._last_switch_cycle_timestamp is not None
+                else None
+            ),
+            "last_switch_state": self._last_switch_state,
         }
+        if any([self._kp_cool, self._ki_cool, self._kd_cool, self._ke_cool]):
+            device_state_attributes.update(
+                {
+                    "kp_cool": self._kp_cool,
+                    "ki_cool": self._ki_cool,
+                    "kd_cool": self._kd_cool,
+                    "ke_cool": self._ke_cool,
+                }
+            )
         if self._debug:
             device_state_attributes.update(
                 {
@@ -1094,8 +1378,12 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             return
 
         if entity_id == self._output_clamp_low:
+            if isinstance(self._output_clamp_high, str):
+                high_clamp = self.__clamp_high_value__
+            else:
+                high_clamp = self._output_clamp_high
             self.__clamp_low_value__ = min(
-                max(new_value, self._output_min), 0.9 * self.output_clamp_high
+                max(new_value, self._output_min), 0.9 * high_clamp
             )
             _LOGGER.debug(
                 "%s: Output clamp low set to %s from entity %s",
@@ -1103,14 +1391,46 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 self.__clamp_low_value__,
                 entity_id,
             )
-        elif entity_id == self._output_clamp_high:
+        if entity_id == self._output_clamp_high:
+            if isinstance(self._output_clamp_low, str):
+                low_clamp = self.__clamp_low_value__
+            else:
+                low_clamp = self._output_clamp_low
             self.__clamp_high_value__ = min(
-                max(new_value, 1.1 * self.output_clamp_low), self._output_max
+                max(new_value, 1.1 * low_clamp), self._output_max
             )
             _LOGGER.debug(
                 "%s: Output clamp high set to %s from entity %s",
                 self.entity_id,
                 self.__clamp_high_value__,
+                entity_id,
+            )
+        if entity_id == self._output_clamp_low_cool:
+            if isinstance(self._output_clamp_high_cool, str):
+                high_clamp = abs(self.__clamp_high_value_cool__)
+            else:
+                high_clamp = abs(self._output_clamp_high_cool)
+            self.__clamp_low_value_cool__ = min(
+                max(new_value, abs(self._output_min_cool)), 0.9 * high_clamp
+            )
+            _LOGGER.debug(
+                "%s: Output clamp low (cool) set to %s from entity %s",
+                self.entity_id,
+                self.__clamp_low_value_cool__,
+                entity_id,
+            )
+        if entity_id == self._output_clamp_high_cool:
+            if isinstance(self._output_clamp_low_cool, str):
+                low_clamp = abs(self.__clamp_low_value_cool__)
+            else:
+                low_clamp = abs(self._output_clamp_low_cool)
+            self.__clamp_high_value_cool__ = min(
+                max(new_value, 1.1 * low_clamp), abs(self._output_max_cool)
+            )
+            _LOGGER.debug(
+                "%s: Output clamp high (cool) set to %s from entity %s",
+                self.entity_id,
+                self.__clamp_high_value_cool__,
                 entity_id,
             )
 
@@ -1139,26 +1459,29 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
     def _apply_hvac_mode_state(self, hvac_mode: HVACMode | str) -> bool:
         """Apply the HVAC mode and the output limits it defines, without driving the device."""
         if hvac_mode == HVACMode.HEAT:
-            self._pid_out_min = self._output_min
-            self._pid_out_max = self._output_max
+            self._hvac_mode = HVACMode.HEAT
+            self._pid_out_min = self.output_min
+            self._pid_out_max = self.output_max
             self._pid_clamp_low = self.output_clamp_low
             self._pid_clamp_high = self.output_clamp_high
-            self._hvac_mode = HVACMode.HEAT
+            self._difference = self.output_max - self.output_min
         elif hvac_mode == HVACMode.COOL:
-            self._pid_out_min = -self._output_max
-            self._pid_out_max = self._output_min
-            self._pid_clamp_low = -self.output_clamp_high
-            self._pid_clamp_high = -self.output_clamp_low
             self._hvac_mode = HVACMode.COOL
+            self._pid_out_min = -abs(self.output_max)
+            self._pid_out_max = -abs(self.output_min)
+            self._pid_clamp_low = -abs(self.output_clamp_high)
+            self._pid_clamp_high = -abs(self.output_clamp_low)
+            self._difference = abs(self.output_max - self.output_min)
         elif hvac_mode == HVACMode.HEAT_COOL:
-            self._pid_out_min = -self._output_max
-            self._pid_out_max = self._output_max
+            self._hvac_mode = HVACMode.HEAT_COOL
+            self._pid_out_min = -self.output_max
+            self._pid_out_max = self.output_max
             self._pid_clamp_low = -self.output_clamp_high
             self._pid_clamp_high = self.output_clamp_high
-            self._hvac_mode = HVACMode.HEAT_COOL
+            self._difference = 2 * abs(self._output_max)
         elif hvac_mode == HVACMode.OFF:
             self._hvac_mode = HVACMode.OFF
-            self._control_output = self._output_min
+            self._control_output = 0
             self._pid_out_min = self._pid_out_max = self._pid_clamp_low = (
                 self._pid_clamp_high
             ) = 0
@@ -1167,7 +1490,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             return False
 
         if self._pid_controller:
-            # Apply the new output limits to the PID controller after changing the mode
+            self._pid_controller.set_pid_param(self.kp, self.ki, self.kd, self.ke)
             self._pid_controller.out_max = self._pid_out_max
             self._pid_controller.out_min = self._pid_out_min
         return True
@@ -1178,45 +1501,46 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             return
 
         if hvac_mode == HVACMode.OFF:
-            if self._pwm:
-                _LOGGER.debug(
-                    "%s: Turn OFF heater from async_set_hvac_mode(%s)",
-                    self.entity_id,
-                    hvac_mode,
-                )
-                await self._async_heater_turn_off(force=True)
-            else:
-                _LOGGER.debug(
-                    "%s: Set heater to %s from async_set_hvac_mode(%s)",
-                    self.entity_id,
-                    self._control_output,
-                    hvac_mode,
-                )
-                await self._async_set_valve_value(self._control_output)
+            self._control_output = 0
             # Clear the samples to avoid integrating the off period
             self._previous_temp = None
             self._previous_temp_time = None
             self._last_pid_calc_time = None
             if self._pid_controller is not None:
                 self._pid_controller.clear_samples(clear_integral=False)
+            await self.set_control_value()
 
-        # Clear samples when toggling between active modes (HEAT <-> COOL). Not when the mode is
-        # first set at startup (old mode None): that would discard the integral restored from pid_i.
         if self._hvac_mode != HVACMode.OFF:
-            # Reset integral only if the active thermal direction changed (e.g. HEAT -> COOL or HEAT -> OFF -> COOL)
+            # Reset integral and force turn off previous devices if the active thermal direction changed
             if (
                 self._last_active_hvac is not None
                 and self._last_active_hvac != self._hvac_mode
-                and self._pid_controller is not None
             ):
-                self._previous_temp = None
-                self._previous_temp_time = None
-                self._last_pid_calc_time = None
-                self._pid_controller.clear_samples(clear_integral=True)
-            self._last_active_hvac = self._hvac_mode
+                # Turn off all physical entities immediately before starting the new mode
+                all_on_off, all_analog = self._separate_entities_by_control_type(
+                    self._all_heat_cool_entities
+                )
+                if all_on_off:
+                    await self._async_device_turn_off(all_on_off, force=True)
+                if all_analog:
+                    await self._async_set_analog_value(all_analog, 0.0)
 
-        if self._hvac_mode != HVACMode.OFF:
+                # Reset cycle timers to allow immediate action in the new mode
+                self._last_switch_state = None
+                self._last_switch_cycle_time = None
+                self._last_analog_state = None
+                self._last_analog_cycle_time = None
+
+                # Reset PID samples and integral
+                if self._pid_controller is not None:
+                    self._previous_temp = None
+                    self._previous_temp_time = None
+                    self._last_pid_calc_time = None
+                    self._pid_controller.clear_samples(clear_integral=True)
+
+            self._last_active_hvac = self._hvac_mode
             await self._async_control_heating(calc_pid=True)
+
         # Ensure we update the current operation after changing the mode
         self.async_write_ha_state()
 
@@ -1244,31 +1568,47 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         if temperature is None:
             return
 
-        # Close out the previous period before modifying the _force_on/_force_off flags or the setpoint.
         if temperature != self._target_temp:
+            # Close out the previous period before modifying flags or setpoint
             await self._async_close_previous_period()
 
-        if self._current_temp is not None and temperature > self._current_temp:
-            self._force_on = True
-        elif self._current_temp is not None and temperature < self._current_temp:
-            self._force_off = True
+            if self._current_temp is not None and temperature > self._current_temp:
+                self._force_on = True
+            elif self._current_temp is not None and temperature < self._current_temp:
+                self._force_off = True
 
-        if temperature in self._preset_temp_modes and self._preset_sync_mode == "sync":
-            await self.async_set_preset_mode(self._preset_temp_modes[temperature])
-        else:
-            await self.async_set_preset_mode(PRESET_NONE)
-            self._target_temp = temperature
+            if (
+                temperature in self._preset_temp_modes
+                and self._preset_sync_mode == "sync"
+            ):
+                await self.async_set_preset_mode(self._preset_temp_modes[temperature])
+            else:
+                await self.async_set_preset_mode(PRESET_NONE)
+                self._target_temp = temperature
 
         await self._async_control_heating(calc_pid=True)
         self.async_write_ha_state()
 
     async def async_set_pid(self, **kwargs):
         """Set PID parameters."""
-        for pid_kx, gain in kwargs.items():
-            if gain is not None:
-                setattr(self, f"_{pid_kx}", float(gain))
-        self._pid_controller.set_pid_param(self._kp, self._ki, self._kd, self._ke)
+        # Update the PID parameters if provided in kwargs
+        for param in (
+            "kp",
+            "ki",
+            "kd",
+            "ke",
+            "kp_cool",
+            "ki_cool",
+            "kd_cool",
+            "ke_cool",
+        ):
+            if kwargs.get(param) is not None:
+                setattr(self, f"_{param}", float(kwargs[param]))
 
+        # Apply the new PID parameters to the controller
+        self._pid_controller.set_pid_param(self.kp, self.ki, self.kd, self.ke)
+
+        # Save new PID parameters to the config entry if available
         config_entry_id = (
             getattr(self.registry_entry, "config_entry_id", None)
             if hasattr(self, "registry_entry") and self.registry_entry is not None
@@ -1278,13 +1618,23 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         if config_entry_id:
             config_entry = self.hass.config_entries.async_get_entry(config_entry_id)
             if config_entry:
-                new_options = {
-                    **config_entry.options,
-                    "kp": self._kp,
-                    "ki": self._ki,
-                    "kd": self._kd,
-                    "ke": self._ke,
-                }
+                new_options = dict(config_entry.options)
+                for param in (
+                    "kp",
+                    "ki",
+                    "kd",
+                    "ke",
+                    "kp_cool",
+                    "ki_cool",
+                    "kd_cool",
+                    "ke_cool",
+                ):
+                    if (
+                        hasattr(self, f"_{param}")
+                        and getattr(self, f"_{param}") is not None
+                    ):
+                        new_options[param] = getattr(self, f"_{param}")
+
                 self.hass.config_entries.async_update_entry(
                     config_entry, options=new_options
                 )
@@ -1387,23 +1737,23 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         event_time = self._extract_state_timestamp(new_state)
 
         # Deduplicate calls in case both state_changed and state_report listeners handle the exact same event
-        if self._cur_temp_time == event_time:
+        if self._cur_temp_time == event_time and self._previous_temp is not None:
             return
 
         self._previous_temp_time = self._cur_temp_time
         self._cur_temp_time = event_time
 
-        # 2. Update temperature readings (updates self._previous_temp, self._current_temp, self._last_sensor_update)
+        # 2. Update temperature readings
         self._async_update_temp(new_state)
         self._trigger_source = "sensor"
 
-        # 3. Schedule heating control pass if temperature changed or during first initialization
-        if self._previous_temp != self._current_temp or self._last_device_state is None:
-            _LOGGER.debug(
-                "%s: Received updated temperature: %s",
-                self.entity_id,
-                self._current_temp,
-            )
+        # 3. Schedule heating control pass
+        _LOGGER.debug(
+            "%s: Received updated temperature: %s",
+            self.entity_id,
+            self._current_temp,
+        )
+        if self.hass is not None:
             self.hass.async_create_task(
                 self._async_control_heating(calc_pid=True),
                 eager_start=True,
@@ -1422,9 +1772,10 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         _LOGGER.debug(
             "%s: Received new external temperature: %s", self.entity_id, self._ext_temp
         )
-        self.hass.async_create_task(
-            self._async_control_heating(calc_pid=False), eager_start=True
-        )
+        if self.hass is not None:
+            self.hass.async_create_task(
+                self._async_control_heating(calc_pid=False), eager_start=True
+            )
 
     @callback
     def _async_switch_changed(self, event: Event) -> None:
@@ -1432,21 +1783,26 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         new_state = event.data.get("new_state")
         if new_state is None:
             _LOGGER.debug(
-                f"{self.entity_id}: Switch {event.event_type} event received, new state is None, ignoring.",
+                "%s: Switch %s event received, new state is None, ignoring.",
+                self.entity_id,
+                event.event_type,
             )
             return
         _LOGGER.debug(
-            f"{self.entity_id}: Switch {event.event_type} event received, writing state to DB."
+            "%s: Switch %s event received, writing state to DB.",
+            self.entity_id,
+            event.event_type,
         )
-        if event.data.get("entity_id") in self.heater_or_cooler_entity:
+        if event.data.get("entity_id") in self._all_heat_cool_entities:
             active = self._is_device_active
             if (
-                self._last_device_state is not None
-                and active != self._last_device_state
+                self._last_switch_state is not None
+                and active != self._last_switch_state
             ):
                 # The device was switched by another actor: restart the cycle timer from now.
-                self._mark_device_state(active)
-        self.async_write_ha_state()
+                self._mark_switch_state(active)
+        if self.hass is not None:
+            self.async_write_ha_state()
 
     @callback
     def _async_update_temp(self, state) -> None:
@@ -1501,32 +1857,29 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 and time.time() - self._last_sensor_update > self._sensor_stall
             ):
                 # sensor not updated for too long, considered as stall, set to safety level
+                _LOGGER.warning(
+                    "%s: Sensor %s has not updated for %.1f seconds. Setting output to safety level (%.1f).",
+                    self.entity_id,
+                    self._sensor_entity_id,
+                    time.time() - self._last_sensor_update,
+                    self._output_safety,
+                )
                 self._control_output = self._output_safety
-                await self.set_control_value()
-                self.async_write_ha_state()
-                return
 
-            if not self._active or self._hvac_mode == HVACMode.OFF:
+            elif not self._active or self._hvac_mode == HVACMode.OFF:
                 if (
                     self._force_off_state
                     and self._hvac_mode == HVACMode.OFF
                     and self._is_device_active
                 ):
-                    _LOGGER.debug(
-                        "%s: %s is active while HVAC mode is %s. Turning it OFF.",
+                    _LOGGER.warning(
+                        "%s: %s is active while HVAC mode is 'OFF'. Turning OFF.",
                         self.entity_id,
-                        ", ".join([entity for entity in self.heater_or_cooler_entity]),
-                        self._hvac_mode,
+                        ", ".join(self._all_heat_cool_entities),
                     )
-                    if self._pwm:
-                        await self._async_heater_turn_off(force=True)
-                    else:
-                        self._control_output = self._output_min
-                        await self._async_set_valve_value(self._control_output)
-                self.async_write_ha_state()
-                return
+                    self._control_output = 0
 
-            if self.pid_mode == "off":
+            elif self.pid_mode == "off":
                 # Hysteresis control
                 if self._hvac_mode == HVACMode.COOL:
                     if self._current_temp >= self._target_temp + self._hot_tolerance:
@@ -1548,7 +1901,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 # affecting the PID calculation.
                 if self._ext_temp is not None:
                     self._e = round(
-                        self._ke * (self._target_temp - self._ext_temp),
+                        self.ke * (self._target_temp - self._ext_temp),
                         self._output_precision,
                     )
                 else:
@@ -1569,50 +1922,66 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
     @property
     def _is_device_available(self) -> bool:
-        for heater_or_cooler_entity in self.heater_or_cooler_entity:
-            state = self.hass.states.get(heater_or_cooler_entity)
+        for entity in self._controlled_entities:
+            state = self.hass.states.get(entity)
             if state is None or state.state in [STATE_UNAVAILABLE, STATE_UNKNOWN]:
                 return False
         return True
 
+    def _is_entity_available(self, entity_id: str) -> bool:
+        """Check if a given entity is available."""
+        state = self.hass.states.get(entity_id)
+        return state is not None and state.state not in [
+            STATE_UNAVAILABLE,
+            STATE_UNKNOWN,
+        ]
+
     @property
     def _is_device_active(self):
-        if self._pwm:
-            """If the toggleable device is currently active."""
-            active = False
+        """If any of the devices is currently active."""
+        on_off_entities, analog_entities = self._separate_entities_by_control_type(
+            self._all_heat_cool_entities
+        )
+
+        active = False
+        if on_off_entities:
             expected = [STATE_ON, ValveState.OPEN, ValveState.OPENING]
             if self._heater_polarity_invert:
                 expected = [STATE_OFF, ValveState.OPEN, ValveState.OPENING]
-            for heater_or_cooler_entity in self.heater_or_cooler_entity:
-                if (
-                    getattr(
-                        self.hass.states.get(heater_or_cooler_entity), "state", None
-                    )
-                    in expected
-                ):
+            for entity in on_off_entities:
+                if getattr(self.hass.states.get(entity), "state", None) in expected:
                     active = True
-            return active
-        else:
-            # Case for non-toggleable devices, check if the value is greater than 0 or if the state is 'on' or 'open'
-            is_active = False
-            try:  # do not throw an error if the state is not yet available on startup
-                for heater_or_cooler_entity in self.heater_or_cooler_entity:
-                    entity_domain = split_entity_id(heater_or_cooler_entity)[0]
-                    state = getattr(
-                        self.hass.states.get(heater_or_cooler_entity), "state", None
-                    )
-                    if entity_domain == CLIMATE_DOMAIN:
-                        return state != HVACMode.OFF
-                    try:
-                        value = float(str(state))
-                        if value > 0:
-                            is_active = True
-                    except ValueError:
-                        if state in ["on", "open", "opening"]:
-                            is_active = True
-                return is_active
-            except Exception:
-                return False
+                    break
+        if analog_entities:
+            # Case for non-toggleable / analog devices
+            for entity in analog_entities:
+                state_obj = self.hass.states.get(entity)
+                if state_obj is None or state_obj.state in (
+                    STATE_UNAVAILABLE,
+                    STATE_UNKNOWN,
+                ):
+                    continue
+
+                state = state_obj.state
+                entity_domain = split_entity_id(entity)[0]
+
+                if entity_domain == CLIMATE_DOMAIN:
+                    if state != HVACMode.OFF:
+                        active = True
+                        break
+                    continue
+
+                # Try numeric conversion (e.g. position %, brightness, input_number value)
+                try:
+                    if float(state) > 0:
+                        active = True
+                        break
+                except ValueError:
+                    # Fallback for non-numeric state representations
+                    if state in (STATE_ON, ValveState.OPEN, ValveState.OPENING):
+                        active = True
+                        break
+        return active
 
     @property
     def supported_features(self):
@@ -1620,32 +1989,78 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         return self._support_flags
 
     @property
-    def heater_or_cooler_entity(self) -> list:
-        """Return the entity to be controlled based on HVAC MODE"""
-        if self.hvac_mode == HVACMode.COOL and self._cooler_entity_id:
-            return self._cooler_entity_id
-        elif self.hvac_mode == HVACMode.HEAT and self._heater_entity_id:
-            return self._heater_entity_id
-        else:  # Case for OFF
-            entities_list = []
-            if self._heater_entity_id:
-                entities_list.extend(self._heater_entity_id)
-            if self._cooler_entity_id:
-                entities_list.extend(self._cooler_entity_id)
-            return entities_list
+    def _controlled_entities(self) -> list[str]:
+        """Return the entity or entities to be controlled based on HVAC mode."""
+        entities_list: list[str] = []
 
-    def _device_entities(self, active: bool) -> list:
-        """Return the entities to drive for the requested state."""
-        if active:
-            entities = self.heater_or_cooler_entity
+        if self.hvac_mode == HVACMode.COOL and self._cooler_entity_id:
+            entities = self._cooler_entity_id
+            entities_list = entities if isinstance(entities, list) else [entities]
+        elif self.hvac_mode == HVACMode.HEAT and self._heater_entity_id:
+            entities = self._heater_entity_id
+            entities_list = entities if isinstance(entities, list) else [entities]
+        else:  # Case for OFF or unhandled modes
+            entities_list = self._all_heat_cool_entities
+
+        return [entity for entity in entities_list if entity is not None]
+
+    @property
+    def _all_heat_cool_entities(self) -> list[str]:
+        """Return all heater and cooler entities. Useful for HVACMode.OFF or unhandled modes."""
+        entities_list: list[str] = []
+        for target in (self._heater_entity_id, self._cooler_entity_id):
+            if target:
+                if isinstance(target, list):
+                    entities_list.extend(target)
+                else:
+                    entities_list.append(target)
+        return [entity for entity in entities_list if entity is not None]
+
+    def _is_entity_analog(self, entity_id: str) -> bool:
+        """Check if the given entity supports analog control (e.g., set_position) or is digital (on/off)."""
+        domain = split_entity_id(entity_id)[0]
+        analog = False
+        if domain == VALVE_DOMAIN:
+            state = self.hass.states.get(entity_id)
+            supported_features = (
+                state.attributes.get("supported_features", 0) if state else 0
+            )
+            analog = bool(supported_features & ValveEntityFeature.SET_POSITION)
+        elif domain == LIGHT_DOMAIN:
+            state = self.hass.states.get(entity_id)
+            supported_features = (
+                state.attributes.get("supported_features", 0) if state else 0
+            )
+            analog = bool(supported_features & LightEntityFeature.BRIGHTNESS)
+        elif domain == FAN_DOMAIN:
+            state = self.hass.states.get(entity_id)
+            supported_features = (
+                state.attributes.get("supported_features", 0) if state else 0
+            )
+            analog = bool(supported_features & FanEntityFeature.SET_SPEED)
+        elif domain == CLIMATE_DOMAIN:
+            analog = True  # Climate entities are considered analog since they can be set to specific temperatures
         else:
-            # Switching off drives every configured device, whatever the active mode.
-            entities = []
-            if self._heater_entity_id is not None:
-                entities.extend(self._heater_entity_id)
-            if self._cooler_entity_id is not None:
-                entities.extend(self._cooler_entity_id)
-        return [entity for entity in entities if entity is not None]
+            # For other domains, we can check if they have a 'set_value' service or similar to determine if they are analog
+            services = self.hass.services.async_services().get(domain, {})
+            analog = any(
+                service_name in services
+                for service_name in ["set_value", "set_position", "set_brightness"]
+            )
+        return analog
+
+    def _separate_entities_by_control_type(
+        self, entities: list[str]
+    ) -> tuple[list[str], list[str]]:
+        """Separate the given entities into analog and on/off control types."""
+        analog_entities = []
+        on_off_entities = []
+        for entity in entities:
+            if self._is_entity_analog(entity):
+                analog_entities.append(entity)
+            else:
+                on_off_entities.append(entity)
+        return on_off_entities, analog_entities
 
     def _device_service(self, entity_id: str, active: bool) -> tuple[str, str]:
         """Return the (domain, service) tuple turning the given entity ON or OFF."""
@@ -1665,51 +2080,62 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
         return domain, service
 
-    def _min_cycle_allows(self, active: bool) -> bool:
+    def _min_switch_cycle_allows(self, active: bool) -> bool:
         """Return True when the device stayed long enough in its current state."""
-        if self._last_heat_cycle_time is None:
+        if self._last_switch_cycle_time is None:
             return True
-        duration = (
-            self._min_off_cycle_duration if active else self._min_on_cycle_duration
+        duration = self.min_off_cycle_duration if active else self.min_on_cycle_duration
+        return (
+            time.monotonic() - self._last_switch_cycle_time >= duration.total_seconds()
         )
-        return time.monotonic() - self._last_heat_cycle_time >= duration.total_seconds()
 
-    def _mark_device_state(self, active: bool) -> None:
-        """Remember the last known state of the device and when it changed."""
-        self._last_device_state = active
-        self._last_heat_cycle_time = time.monotonic()
+    def _min_analog_cycle_allows(self, active: bool) -> bool:
+        """Return True when the analog device stayed long enough in its current active/inactive state."""
+        if self._last_analog_cycle_time is None:
+            return True
+        duration = self.min_off_cycle_duration if active else self.min_on_cycle_duration
+        return (
+            time.monotonic() - self._last_analog_cycle_time >= duration.total_seconds()
+        )
 
-    async def _async_set_device_state(self, active: bool, force: bool = False) -> None:
-        """Request an ON or OFF state for the heater/cooler device.
+    def _mark_switch_state(self, active: bool) -> None:
+        """Remember the last known state of the switch devices and when it changed."""
+        self._last_switch_state = active
+        self._last_switch_cycle_time = time.monotonic()
+        self._last_switch_cycle_timestamp = time.time()  # Absolute POSIX timestamp
 
-        Re-sending the state the device was last commanded to (keep_alive refresh) is
-        never treated as a transition, so a refresh can neither flip the device nor
-        bypass a minimum cycle duration.
-        """
-        entities = self._device_entities(active)
+    def _mark_analog_state(self, active: bool) -> None:
+        """Remember the last known state of the analog devices and when it changed."""
+        self._last_analog_state = active
+        self._last_analog_cycle_time = time.monotonic()
+
+    async def _async_set_device_state(
+        self, entities: list[str], active: bool, force: bool = False
+    ) -> None:
         state = "ON" if active else "OFF"
 
         if not self._is_device_available:
-            _LOGGER.info(
-                f"{self.entity_id}: Device is not ready, 'Turn {state}' rejected for"
-                f" {', '.join(entities)}"
+            _LOGGER.warning(
+                "%s: Device is not ready, 'Turn %s' rejected for %s",
+                self.entity_id,
+                state,
+                ", ".join(entities),
             )
             return
 
-        refresh = self._last_device_state == active
-        if not refresh and self._last_device_state is None:
+        refresh = self._last_switch_state == active
+        if not refresh and self._last_switch_state is None:
             # Nothing was requested yet: re-sending the state the device already has is
-            # a refresh, so it does not start a minimum cycle.
+            # a refresh.
             refresh = self._is_device_active == active
-        # The first request only establishes the baseline: no history is known yet to
-        # measure a minimum cycle against.
+
         if (
             not refresh
             and not force
-            and self._last_device_state is not None
-            and not self._min_cycle_allows(active)
+            and self._last_switch_state is not None
+            and not self._min_switch_cycle_allows(active)
         ):
-            _LOGGER.info(
+            _LOGGER.debug(
                 "%s: Reject request turning %s %s: Cycle is too short",
                 self.entity_id,
                 state,
@@ -1718,93 +2144,157 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             return
 
         if refresh:
-            _LOGGER.info(
+            _LOGGER.debug(
                 "%s: Refresh state %s %s", self.entity_id, state, ", ".join(entities)
             )
+            # Au démarrage (_last_device_state is None), si l'appareil est déjà dans l'état
+            # demandé (refresh), on mémorise son état SANS démarrer de timer de cycle (_last_heat_cycle_time resta None)
+            # pour permettre un basculement immédiat si la première mesure de température l'exige.
+            if self._last_switch_state is None:
+                self._last_switch_state = active
+                return
         else:
-            _LOGGER.info(
+            _LOGGER.debug(
                 "%s: Turning %s %s", self.entity_id, state, ", ".join(entities)
             )
 
         for entity in entities:
             domain, service = self._device_service(entity, active)
-            _LOGGER.debug(f"{self.entity_id}: Calling {domain}.{service} on {entity}")
+            _LOGGER.debug(
+                "%s: Calling %s.%s on %s", self.entity_id, domain, service, entity
+            )
             await self.hass.services.async_call(
                 domain, service, {ATTR_ENTITY_ID: entity}
             )
 
+        # Dès qu'une transition effective a lieu (refresh is False), on enregistre l'état ET le timestamp !
         if not refresh:
-            self._mark_device_state(active)
+            self._mark_switch_state(active)
 
-    async def _async_heater_turn_on(self):
-        """Turn heater toggleable device on."""
-        await self._async_set_device_state(True)
-
-    async def _async_heater_turn_off(self, force=False):
-        """Turn heater toggleable device off."""
-        await self._async_set_device_state(False, force=force)
-
-    async def _async_set_valve_value(self, value: float):
-        if not self._is_device_available:
-            entities_list = ", ".join(
-                [entity for entity in self.heater_or_cooler_entity]
+    async def _async_device_turn_on(self, entities: list[str] | None = None):
+        """Turn the toggleable devices on."""
+        if not entities:
+            entities, _ = self._separate_entities_by_control_type(
+                self._controlled_entities
             )
-            _LOGGER.info(
-                f"{self.entity_id}: Device is not ready, 'Set valve value' rejected for {entities_list}"
+        await self._async_set_device_state(entities, True)
+
+    async def _async_device_turn_off(
+        self, entities: list[str] | None = None, force: bool = False
+    ):
+        """Turn the toggleable devices off."""
+        if not entities:
+            entities, _ = self._separate_entities_by_control_type(
+                self._controlled_entities
+            )
+        await self._async_set_device_state(entities, False, force=force)
+
+    async def _async_set_analog_value(self, entities: list[str], value: float):
+        """Set the analog value for the given entities while respecting an isolated cycle timer."""
+        target_active = value > 0
+
+        # Store initial state if it's the first time we are setting an analog value
+        if self._last_analog_state is None:
+            self._last_analog_state = target_active
+
+        # Only enforce the cycle timer if there is a state transition (0 <-> >0)
+        state_transition = target_active != self._last_analog_state
+        if state_transition and not self._min_analog_cycle_allows(target_active):
+            _LOGGER.debug(
+                "%s: Reject analog state change to %s for %s: Analog cycle is too short",
+                self.entity_id,
+                value,
+                ", ".join(entities),
             )
             return
 
-        _LOGGER.info(
+        _LOGGER.debug(
             "%s: Change state of %s to %s",
             self.entity_id,
-            ", ".join([entity for entity in self.heater_or_cooler_entity]),
+            ", ".join(entities),
             value,
         )
-        for heater_or_cooler_entity in self.heater_or_cooler_entity:
-            entity_domain = split_entity_id(heater_or_cooler_entity)[0]
+
+        for entity_id in entities:
+            if not self._is_entity_available(entity_id):
+                _LOGGER.warning(
+                    "%s: Device is not ready, 'Set analog value' rejected for %s",
+                    self.entity_id,
+                    entity_id,
+                )
+                continue
+
+            entity_domain = split_entity_id(entity_id)[0]
             if entity_domain == LIGHT_DOMAIN:
                 data = {
-                    ATTR_ENTITY_ID: heater_or_cooler_entity,
-                    ATTR_BRIGHTNESS_PCT: value,
+                    ATTR_ENTITY_ID: entity_id,
+                    ATTR_BRIGHTNESS_PCT: round(value),
                 }
                 await self.hass.services.async_call(
                     LIGHT_DOMAIN, SERVICE_TURN_LIGHT_ON, data
                 )
             elif entity_domain == VALVE_DOMAIN:
-                data = {ATTR_ENTITY_ID: heater_or_cooler_entity, ATTR_POSITION: value}
+                data = {ATTR_ENTITY_ID: entity_id, ATTR_POSITION: round(value)}
                 await self.hass.services.async_call(
                     VALVE_DOMAIN, SERVICE_SET_VALVE_POSITION, data
                 )
             elif entity_domain == FAN_DOMAIN:
-                data = {ATTR_ENTITY_ID: heater_or_cooler_entity, ATTR_PERCENTAGE: value}
+                data = {ATTR_ENTITY_ID: entity_id, ATTR_PERCENTAGE: round(value)}
                 await self.hass.services.async_call(
                     FAN_DOMAIN, SERVICE_TURN_FAN_ON, data
                 )
             elif entity_domain == CLIMATE_DOMAIN:
-                state = self.hass.states.get(heater_or_cooler_entity).state
+                state_obj = self.hass.states.get(entity_id)
+                state = state_obj.state if state_obj else None
                 if self.hvac_mode != state:
                     data = {
-                        ATTR_ENTITY_ID: heater_or_cooler_entity,
+                        ATTR_ENTITY_ID: entity_id,
                         ATTR_HVAC_MODE: self.hvac_mode,
                     }
                     await self.hass.services.async_call(
                         CLIMATE_DOMAIN, SERVICE_SET_HVAC_MODE, data
                     )
                 if self.hvac_mode != HVACMode.OFF:
-                    data = {
-                        ATTR_ENTITY_ID: heater_or_cooler_entity,
-                        ATTR_TEMPERATURE: value,
-                    }
-                    await self.hass.services.async_call(
-                        CLIMATE_DOMAIN, SERVICE_SET_TEMPERATURE, data
+                    target_step = (
+                        state_obj.attributes.get(ATTR_TARGET_TEMP_STEP, 0.5)
+                        if state_obj
+                        else 0.5
                     )
+                    if not target_step or target_step <= 0:
+                        target_temp = round(value, 2)
+                    else:
+                        target_temp = round(round(value / target_step) * target_step, 2)
+                    current_target = (
+                        state_obj.attributes.get(ATTR_TEMPERATURE)
+                        if state_obj
+                        else None
+                    )
+
+                    if current_target is None or abs(value - current_target) >= (
+                        target_step - 1e-4
+                    ):
+                        if target_temp != current_target:
+                            data = {
+                                ATTR_ENTITY_ID: entity_id,
+                                ATTR_TEMPERATURE: target_temp,
+                            }
+                            await self.hass.services.async_call(
+                                CLIMATE_DOMAIN, SERVICE_SET_TEMPERATURE, data
+                            )
             else:
-                data = {ATTR_ENTITY_ID: heater_or_cooler_entity, ATTR_VALUE: value}
+                data = {
+                    ATTR_ENTITY_ID: entity_id,
+                    ATTR_VALUE: round(value, self._output_precision),
+                }
                 await self.hass.services.async_call(
-                    self._get_number_entity_domain(heater_or_cooler_entity),
+                    self._get_number_entity_domain(entity_id),
                     SERVICE_SET_VALUE,
                     data,
                 )
+
+        # If a real transition 0 <-> >0 has occurred, we update the cycle timer
+        if state_transition:
+            self._mark_analog_state(target_active)
 
     async def async_set_preset_mode(self, preset_mode: str):
         """Set new preset mode.
@@ -1863,23 +2353,24 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                             params.Kd,
                         )
                     params = self._pid_autotune.get_pid_parameters(self._autotune)
-                    self._kp = params.Kp
-                    self._ki = params.Ki
-                    self._kd = params.Kd
+                    suffix = "_cool" if self._hvac_mode == HVACMode.COOL else ""
+                    setattr(self, f"_kp{suffix}", params.Kp)
+                    setattr(self, f"_ki{suffix}", params.Ki)
+                    setattr(self, f"_kd{suffix}", params.Kd)
                     _LOGGER.warning(
                         "%s: Now running on PID Controller using "
                         "rule %s: Kp=%s, Ki=%s, Kd=%s",
                         self.entity_id,
                         self._autotune,
-                        self._kp,
-                        self._ki,
-                        self._kd,
+                        self.kp,
+                        self.ki,
+                        self.kd,
                     )
                     self._pid_controller = pid_controller.PID(
-                        self._kp,
-                        self._ki,
-                        self._kd,
-                        self._ke,
+                        self.kp,
+                        self.ki,
+                        self.kd,
+                        self.ke,
                         self._pid_out_min,
                         self._pid_out_max,
                         self._sampling_period.total_seconds(),
@@ -1938,81 +2429,94 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
     async def set_control_value(self):
         """Set Output value for heater"""
-        if self._pwm:
+        control_entities = (
+            self._controlled_entities
+            if self._control_output != 0
+            else self._all_heat_cool_entities
+        )
+        on_off_entities, analog_entities = self._separate_entities_by_control_type(
+            control_entities
+        )
+
+        if on_off_entities:
             if abs(self._control_output) == self._difference:
                 if not self._is_device_active:
-                    _LOGGER.info(
+                    _LOGGER.debug(
                         "%s: Output is %s. Request turning ON %s",
                         self.entity_id,
                         self._difference,
-                        ", ".join([entity for entity in self.heater_or_cooler_entity]),
+                        ", ".join(on_off_entities),
                     )
-                await self._async_heater_turn_on()
+                await self._async_device_turn_on(on_off_entities)
             elif abs(self._control_output) > 0:
-                await self.pwm_switch()
+                await self.pwm_switch(on_off_entities)
             else:
                 if self._is_device_active:
-                    _LOGGER.info(
+                    _LOGGER.debug(
                         "%s: Output is 0. Request turning OFF %s",
                         self.entity_id,
-                        ", ".join([entity for entity in self.heater_or_cooler_entity]),
+                        ", ".join(on_off_entities),
                     )
-                await self._async_heater_turn_off()
-        else:
-            await self._async_set_valve_value(abs(self._control_output))
+                await self._async_device_turn_off(on_off_entities)
+        if analog_entities:
+            if self._control_output != 0 or self._is_device_active:
+                await self._async_set_analog_value(
+                    analog_entities, abs(self._control_output)
+                )
 
-    async def pwm_switch(self):
+    async def pwm_switch(self, entities: list[str]):
         """turn off and on the heater proportionally to control_value."""
         time_passed = (
             float("inf")
-            if self._last_heat_cycle_time is None
-            else time.monotonic() - self._last_heat_cycle_time
+            if self._last_switch_cycle_time is None
+            else time.monotonic() - self._last_switch_cycle_time
         )
-        # Compute time_on based on PWM duration and PID output
-        time_on = self._pwm * abs(self._control_output) / self._difference
-        time_off = self._pwm - time_on
+        # Compute time_on based on active PWM duration and PID output
+        active_pwm = self.pwm
+        time_on = active_pwm * abs(self._control_output) / self._difference
+        time_off = active_pwm - time_on
         # Check time_on and time_off are not too short
-        if 0 < time_on < self._min_on_cycle_duration.total_seconds():
+        if 0 < time_on < self.min_on_cycle_duration.total_seconds():
             # time_on is too short, increase time_off and time_on
-            time_off *= self._min_on_cycle_duration.total_seconds() / time_on
-            time_on = self._min_on_cycle_duration.total_seconds()
-        if 0 < time_off < self._min_off_cycle_duration.total_seconds():
+            time_off *= self.min_on_cycle_duration.total_seconds() / time_on
+            time_on = self.min_on_cycle_duration.total_seconds()
+        if 0 < time_off < self.min_off_cycle_duration.total_seconds():
             # time_off is too short, increase time_on and time_off
-            time_on *= self._min_off_cycle_duration.total_seconds() / time_off
-            time_off = self._min_off_cycle_duration.total_seconds()
+            time_on *= self.min_off_cycle_duration.total_seconds() / time_off
+            time_off = self.min_off_cycle_duration.total_seconds()
         if self._is_device_active:
             if time_on <= time_passed or self._force_off:
-                _LOGGER.info(
+                _LOGGER.debug(
                     "%s: ON time passed. Request turning OFF %s",
                     self.entity_id,
-                    ", ".join([entity for entity in self.heater_or_cooler_entity]),
+                    ", ".join(entities),
                 )
-                await self._async_heater_turn_off()
+                await self._async_device_turn_off(entities)
             else:
-                _LOGGER.info(
+                _LOGGER.debug(
                     "%s: Time until %s turns OFF: %s sec",
                     self.entity_id,
-                    ", ".join([entity for entity in self.heater_or_cooler_entity]),
+                    ", ".join(entities),
                     int(time_on - time_passed),
                 )
                 if self._keep_alive:
-                    await self._async_heater_turn_on()
+                    await self._async_device_turn_on(entities)
         else:
             if time_off <= time_passed or self._force_on:
-                _LOGGER.info(
+                _LOGGER.debug(
                     "%s: OFF time passed. Request turning ON %s",
                     self.entity_id,
-                    ", ".join([entity for entity in self.heater_or_cooler_entity]),
+                    ", ".join(entities),
                 )
-                await self._async_heater_turn_on()
+                await self._async_device_turn_on(entities)
             else:
-                _LOGGER.info(
+                _LOGGER.debug(
                     "%s: Time until %s turns ON: %s sec",
                     self.entity_id,
-                    ", ".join([entity for entity in self.heater_or_cooler_entity]),
+                    ", ".join(entities),
                     int(time_off - time_passed),
                 )
                 if self._keep_alive:
-                    await self._async_heater_turn_off()
+                    await self._async_device_turn_off(entities)
         self._force_on = False
         self._force_off = False
