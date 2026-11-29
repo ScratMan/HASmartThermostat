@@ -1491,8 +1491,8 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
         if self._pid_controller:
             self._pid_controller.set_pid_param(self.kp, self.ki, self.kd, self.ke)
-            self._pid_controller.out_max = self._pid_out_max
-            self._pid_controller.out_min = self._pid_out_min
+            self._pid_controller.out_min = self._pid_clamp_low
+            self._pid_controller.out_max = self._pid_clamp_high
         return True
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode | str) -> None:
@@ -1894,18 +1894,17 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                         self._control_output = self._pid_out_min
 
             else:
-                if calc_pid and self._sampling_period.total_seconds() == 0:
-                    await self.calc_pid()
-
-                # If external temperature is available, calculate the compensation and add to control output without
-                # affecting the PID calculation.
-                if self._ext_temp is not None:
+                # Refresh external compensation (feedforward) in case outdoor sensor updated without calc_pid
+                if self._ext_temp is not None and self._target_temp is not None:
                     self._e = round(
                         self.ke * (self._target_temp - self._ext_temp),
                         self._output_precision,
                     )
                 else:
-                    self._e = 0
+                    self._e = 0.0
+
+                if calc_pid and self._sampling_period.total_seconds() == 0:
+                    await self.calc_pid()
 
                 # Round value to configured precision to avoid excessive updates for small changes
                 self._control_output = round(
@@ -2396,7 +2395,11 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 last = self._last_pid_calc_time
                 self._last_pid_calc_time = now
                 self._pid_output, update = self._pid_controller.calc(
-                    self._current_temp, self._target_temp, now, last, self._ext_temp
+                    self._current_temp,
+                    self._target_temp,
+                    now,
+                    last,
+                    external=self._e,
                 )
             else:
                 self._pid_output, update = self._pid_controller.calc(
@@ -2404,7 +2407,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     self._target_temp,
                     self._cur_temp_time,
                     self._previous_temp_time,
-                    self._ext_temp,
+                    external=self._e,
                 )
             self._p = round(self._pid_controller.proportional, self._output_precision)
             self._i = round(self._pid_controller.integral, self._output_precision)
@@ -2417,7 +2420,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         if update:
             _LOGGER.debug(
                 "%s: New PID output: %s (error = %.2f, dt = %.2f, "
-                "p=%.2f, i=%.2f, d=%.2f)",
+                "p=%.2f, i=%.2f, d=%.2f, e=%.2f)",
                 self.entity_id,
                 str(self._pid_output),
                 error,
@@ -2425,6 +2428,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 self._p,
                 self._i,
                 self._d,
+                self._e,
             )
 
     async def set_control_value(self):
