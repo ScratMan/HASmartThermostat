@@ -1568,20 +1568,23 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         if temperature is None:
             return
 
-        # Close out the previous period before modifying the _force_on/_force_off flags or the setpoint.
         if temperature != self._target_temp:
+            # Close out the previous period before modifying flags or setpoint
             await self._async_close_previous_period()
 
-        if self._current_temp is not None and temperature > self._current_temp:
-            self._force_on = True
-        elif self._current_temp is not None and temperature < self._current_temp:
-            self._force_off = True
+            if self._current_temp is not None and temperature > self._current_temp:
+                self._force_on = True
+            elif self._current_temp is not None and temperature < self._current_temp:
+                self._force_off = True
 
-        if temperature in self._preset_temp_modes and self._preset_sync_mode == "sync":
-            await self.async_set_preset_mode(self._preset_temp_modes[temperature])
-        else:
-            await self.async_set_preset_mode(PRESET_NONE)
-            self._target_temp = temperature
+            if (
+                temperature in self._preset_temp_modes
+                and self._preset_sync_mode == "sync"
+            ):
+                await self.async_set_preset_mode(self._preset_temp_modes[temperature])
+            else:
+                await self.async_set_preset_mode(PRESET_NONE)
+                self._target_temp = temperature
 
         await self._async_control_heating(calc_pid=True)
         self.async_write_ha_state()
