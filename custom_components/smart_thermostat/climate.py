@@ -162,25 +162,76 @@ def _normalize_config(config: Mapping[str, Any]) -> dict[str, Any]:
     return normalized
 
 
+def _get_with_default(config: Mapping[str, Any], key: str, default: Any) -> Any:
+    """Return configured value or fallback default if missing or None."""
+    val = config.get(key)
+    return default if val is None else val
+
+
 def _build_parameters(hass: HomeAssistant, config: Mapping[str, Any]) -> dict[str, Any]:
     """Build SmartThermostat constructor parameters from configuration."""
     normalized = _normalize_config(config)
     return {
-        "name": normalized.get(CONF_NAME),
+        # Core identification
+        "name": _get_with_default(normalized, CONF_NAME, const.DEFAULT_NAME),
         "unique_id": normalized.get(CONF_UNIQUE_ID),
         "heater_entity_id": normalized.get(const.CONF_HEATER),
         "cooler_entity_id": normalized.get(const.CONF_COOLER),
-        "invert_heater": normalized.get(const.CONF_INVERT_HEATER),
+        "invert_heater": _get_with_default(normalized, const.CONF_INVERT_HEATER, False),
         "sensor_entity_id": normalized.get(const.CONF_SENSOR),
         "ext_sensor_entity_id": normalized.get(const.CONF_OUTDOOR_SENSOR),
-        "min_temp": normalized.get(const.CONF_MIN_TEMP),
-        "max_temp": normalized.get(const.CONF_MAX_TEMP),
-        "target_temp": normalized.get(const.CONF_TARGET_TEMP),
-        "hot_tolerance": normalized.get(const.CONF_HOT_TOLERANCE),
-        "cold_tolerance": normalized.get(const.CONF_COLD_TOLERANCE),
-        "ac_mode": normalized.get(const.CONF_AC_MODE),
-        "force_off_state": normalized.get(const.CONF_FORCE_OFF_STATE),
-        "min_cycle_duration": normalized.get(const.CONF_MIN_CYCLE_DURATION),
+        # Temperatures & tolerances
+        "min_temp": _get_with_default(
+            normalized, const.CONF_MIN_TEMP, const.DEFAULT_MIN_TEMP
+        ),
+        "max_temp": _get_with_default(
+            normalized, const.CONF_MAX_TEMP, const.DEFAULT_MAX_TEMP
+        ),
+        "target_temp": _get_with_default(
+            normalized, const.CONF_TARGET_TEMP, const.DEFAULT_TARGET_TEMP
+        ),
+        "hot_tolerance": _get_with_default(
+            normalized, const.CONF_HOT_TOLERANCE, const.DEFAULT_TOLERANCE
+        ),
+        "cold_tolerance": _get_with_default(
+            normalized, const.CONF_COLD_TOLERANCE, const.DEFAULT_TOLERANCE
+        ),
+        # Modes & behavior
+        "ac_mode": _get_with_default(normalized, const.CONF_AC_MODE, False),
+        "force_off_state": _get_with_default(
+            normalized, const.CONF_FORCE_OFF_STATE, True
+        ),
+        # Durations with mandatory defaults
+        "min_cycle_duration": _get_with_default(
+            normalized,
+            const.CONF_MIN_CYCLE_DURATION,
+            cv.time_period(const.DEFAULT_MIN_CYCLE_DURATION),
+        ),
+        "keep_alive": _get_with_default(
+            normalized, const.CONF_KEEP_ALIVE, cv.time_period(const.DEFAULT_KEEP_ALIVE)
+        ),
+        "sampling_period": _get_with_default(
+            normalized,
+            const.CONF_SAMPLING_PERIOD,
+            cv.time_period(const.DEFAULT_SAMPLING_PERIOD),
+        ),
+        "sensor_stall": _get_with_default(
+            normalized,
+            const.CONF_SENSOR_STALL,
+            cv.time_period(const.DEFAULT_SENSOR_STALL),
+        ),
+        "pwm": _get_with_default(
+            normalized, const.CONF_PWM, cv.time_period(const.DEFAULT_PWM)
+        ),
+        "lookback": _get_with_default(
+            normalized, const.CONF_LOOKBACK, cv.time_period(const.DEFAULT_LOOKBACK)
+        ),
+        "derivative_filter": _get_with_default(
+            normalized,
+            const.CONF_DERIVATIVE_FILTER,
+            cv.time_period(const.DEFAULT_DERIVATIVE_FILTER),
+        ),
+        # Optional durations (can legitimately be None)
         "min_off_cycle_duration": normalized.get(const.CONF_MIN_OFF_CYCLE_DURATION),
         "min_cycle_duration_pid_off": normalized.get(
             const.CONF_MIN_CYCLE_DURATION_PID_OFF
@@ -198,12 +249,16 @@ def _build_parameters(hass: HomeAssistant, config: Mapping[str, Any]) -> dict[st
         "min_off_cycle_duration_pid_off_cool": normalized.get(
             const.CONF_MIN_OFF_CYCLE_DURATION_PID_OFF_COOL
         ),
-        "keep_alive": normalized.get(const.CONF_KEEP_ALIVE),
-        "sampling_period": normalized.get(const.CONF_SAMPLING_PERIOD),
-        "sensor_stall": normalized.get(const.CONF_SENSOR_STALL),
-        "output_safety": normalized.get(const.CONF_OUTPUT_SAFETY),
+        "pwm_cool": normalized.get(const.CONF_PWM_COOL),
+        # Output & Safety
+        "output_safety": _get_with_default(
+            normalized, const.CONF_OUTPUT_SAFETY, const.DEFAULT_OUTPUT_SAFETY
+        ),
         "initial_hvac_mode": normalized.get(const.CONF_INITIAL_HVAC_MODE),
-        "preset_sync_mode": normalized.get(const.CONF_PRESET_SYNC_MODE),
+        "preset_sync_mode": _get_with_default(
+            normalized, const.CONF_PRESET_SYNC_MODE, const.DEFAULT_PRESET_SYNC_MODE
+        ),
+        # Presets (Optional)
         "away_temp": normalized.get(const.CONF_AWAY_TEMP),
         "eco_temp": normalized.get(const.CONF_ECO_TEMP),
         "boost_temp": normalized.get(const.CONF_BOOST_TEMP),
@@ -211,34 +266,45 @@ def _build_parameters(hass: HomeAssistant, config: Mapping[str, Any]) -> dict[st
         "home_temp": normalized.get(const.CONF_HOME_TEMP),
         "sleep_temp": normalized.get(const.CONF_SLEEP_TEMP),
         "activity_temp": normalized.get(const.CONF_ACTIVITY_TEMP),
+        # System unit & precision
         "precision": normalized.get(const.CONF_PRECISION),
         "target_temp_step": normalized.get(const.CONF_TARGET_TEMP_STEP),
         "unit": hass.config.units.temperature_unit,
-        "output_precision": normalized.get(const.CONF_OUTPUT_PRECISION),
-        "output_min": normalized.get(const.CONF_OUTPUT_MIN),
-        "output_max": normalized.get(const.CONF_OUTPUT_MAX),
+        "output_precision": _get_with_default(
+            normalized, const.CONF_OUTPUT_PRECISION, const.DEFAULT_OUTPUT_PRECISION
+        ),
+        "output_min": _get_with_default(
+            normalized, const.CONF_OUTPUT_MIN, const.DEFAULT_OUTPUT_MIN
+        ),
+        "output_max": _get_with_default(
+            normalized, const.CONF_OUTPUT_MAX, const.DEFAULT_OUTPUT_MAX
+        ),
+        # Output clamps (Can be numeric, entity_id, or None)
         "output_clamp_low": normalized.get(const.CONF_OUT_CLAMP_LOW),
         "output_clamp_high": normalized.get(const.CONF_OUT_CLAMP_HIGH),
         "output_min_cool": normalized.get(const.CONF_OUTPUT_MIN_COOL),
         "output_max_cool": normalized.get(const.CONF_OUTPUT_MAX_COOL),
         "output_clamp_low_cool": normalized.get(const.CONF_OUT_CLAMP_LOW_COOL),
         "output_clamp_high_cool": normalized.get(const.CONF_OUT_CLAMP_HIGH_COOL),
-        "kp": normalized.get(const.CONF_KP),
-        "ki": normalized.get(const.CONF_KI),
-        "kd": normalized.get(const.CONF_KD),
-        "ke": normalized.get(const.CONF_KE),
-        "pwm": normalized.get(const.CONF_PWM),
+        # Heat PID gains
+        "kp": _get_with_default(normalized, const.CONF_KP, const.DEFAULT_KP),
+        "ki": _get_with_default(normalized, const.CONF_KI, const.DEFAULT_KI),
+        "kd": _get_with_default(normalized, const.CONF_KD, const.DEFAULT_KD),
+        "ke": _get_with_default(normalized, const.CONF_KE, const.DEFAULT_KE),
+        # Cool PID gains (Optional)
         "kp_cool": normalized.get(const.CONF_KP_COOL),
         "ki_cool": normalized.get(const.CONF_KI_COOL),
         "kd_cool": normalized.get(const.CONF_KD_COOL),
         "ke_cool": normalized.get(const.CONF_KE_COOL),
-        "pwm_cool": normalized.get(const.CONF_PWM_COOL),
-        "boost_pid_off": normalized.get(const.CONF_BOOST_PID_OFF),
-        "autotune": normalized.get(const.CONF_AUTOTUNE),
-        "noiseband": normalized.get(const.CONF_NOISEBAND),
-        "lookback": normalized.get(const.CONF_LOOKBACK),
-        "derivative_filter": normalized.get(const.CONF_DERIVATIVE_FILTER),
-        const.CONF_DEBUG: normalized.get(const.CONF_DEBUG),
+        # Tuning & Flags
+        "boost_pid_off": _get_with_default(normalized, const.CONF_BOOST_PID_OFF, False),
+        "autotune": _get_with_default(
+            normalized, const.CONF_AUTOTUNE, const.DEFAULT_AUTOTUNE
+        ),
+        "noiseband": _get_with_default(
+            normalized, const.CONF_NOISEBAND, const.DEFAULT_NOISEBAND
+        ),
+        const.CONF_DEBUG: _get_with_default(normalized, const.CONF_DEBUG, False),
     }
 
 
@@ -483,49 +549,45 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
     def __init__(self, **kwargs):
         """Initialize the thermostat."""
-        self._name = kwargs.get("name")
-        self._unique_id = kwargs.get("unique_id", "none")
-        self._heater_entity_id = kwargs.get("heater_entity_id", [])
-        self._cooler_entity_id = kwargs.get("cooler_entity_id", [])
-        self._heater_polarity_invert = kwargs.get("invert_heater", False)
+        self._name = kwargs["name"]
+        self._unique_id = kwargs.get("unique_id") or "none"
+        self._heater_entity_id = kwargs.get("heater_entity_id") or []
+        self._cooler_entity_id = kwargs.get("cooler_entity_id") or []
+        self._heater_polarity_invert = kwargs["invert_heater"]
         self._sensor_entity_id = kwargs.get("sensor_entity_id", "")
         self._ext_sensor_entity_id = kwargs.get("ext_sensor_entity_id", "")
+
         if self._unique_id == "none":
             self._unique_id = slugify(f"{DOMAIN}_{self._name}_{self._heater_entity_id}")
-        self._ac_mode = kwargs.get("ac_mode", False)
-        self._force_off_state = kwargs.get("force_off_state", True)
-        self._keep_alive = kwargs.get("keep_alive", timedelta(seconds=60))
-        self._sampling_period = kwargs.get("sampling_period", timedelta(seconds=0))
-        sensor_stall = kwargs.get("sensor_stall")
-        if isinstance(sensor_stall, timedelta):
-            self._sensor_stall = sensor_stall.total_seconds()
-        elif sensor_stall is not None:
-            self._sensor_stall = float(sensor_stall)
-        else:
-            self._sensor_stall = timedelta(hours=6).total_seconds()
-        self._output_safety = kwargs.get("output_safety")
-        self._hvac_mode = kwargs.get("initial_hvac_mode", None)
-        self._saved_target_temp = kwargs.get("target_temp", None) or kwargs.get(
-            "away_temp", None
-        )
+
+        self._ac_mode = kwargs["ac_mode"]
+        self._force_off_state = kwargs["force_off_state"]
+
+        # Safe conversion of mandatory durational parameters
+        self._keep_alive = kwargs["keep_alive"]
+        self._sampling_period = kwargs["sampling_period"]
+        self._sensor_stall = kwargs["sensor_stall"].total_seconds()
+        self._pwm = kwargs["pwm"].total_seconds()
+        self._lookback = kwargs["lookback"].total_seconds()
+
+        self._derivative_filter = kwargs["derivative_filter"]
+        self._derivative_filter_seconds = self._derivative_filter.total_seconds()
+
+        self._output_safety = kwargs["output_safety"]
+        self._hvac_mode = kwargs.get("initial_hvac_mode")
+        self._saved_target_temp = kwargs.get("target_temp") or kwargs.get("away_temp")
         self._temp_precision = kwargs.get("precision")
         self._target_temperature_step = kwargs.get("target_temp_step")
-        self._debug = kwargs.get(const.CONF_DEBUG)
-        self._derivative_filter = kwargs.get("derivative_filter")
-        if isinstance(self._derivative_filter, timedelta):
-            self._derivative_filter_seconds = self._derivative_filter.total_seconds()
-        else:
-            self._derivative_filter_seconds = 0.0
-        # None means no device state change was recorded yet: PWM starts a fresh cycle
-        # and the first transition always goes through.
+        self._debug = kwargs["debug"]
+
+        # Timers state tracking
         self._last_switch_cycle_time = None
         self._last_switch_state = None
         self._last_analog_state = None
         self._last_analog_cycle_time = None
 
-        self._min_on_cycle_duration_pid_on = kwargs.get(
-            "min_cycle_duration"
-        ) or timedelta(seconds=0)
+        # Mandatory / Optional cycle durations
+        self._min_on_cycle_duration_pid_on = kwargs["min_cycle_duration"]
         self._min_off_cycle_duration_pid_on = kwargs.get("min_off_cycle_duration")
         self._min_on_cycle_duration_pid_off = kwargs.get("min_cycle_duration_pid_off")
         self._min_off_cycle_duration_pid_off = kwargs.get(
@@ -552,20 +614,18 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._last_pid_calc_time = None
         self._ext_temp = None
         self._temp_lock = asyncio.Lock()
-        self._min_temp = self.set_none_params_default(
-            kwargs, "min_temp", const.DEFAULT_MIN_TEMP
-        )
-        self._max_temp = self.set_none_params_default(
-            kwargs, "max_temp", const.DEFAULT_MAX_TEMP
-        )
-        self._target_temp = self.set_none_params_default(
-            kwargs, "target_temp", const.DEFAULT_TARGET_TEMP
-        )
+
+        self._min_temp = kwargs["min_temp"]
+        self._max_temp = kwargs["max_temp"]
+        self._target_temp = kwargs["target_temp"]
         self._unit = kwargs.get("unit")
+
         self._support_flags = ClimateEntityFeature.TARGET_TEMPERATURE
         self._support_flags |= ClimateEntityFeature.TURN_OFF
         self._support_flags |= ClimateEntityFeature.TURN_ON
         self._attr_preset_mode = "none"
+
+        # Presets (Optional)
         self._away_temp = kwargs.get("away_temp")
         self._eco_temp = kwargs.get("eco_temp")
         self._boost_temp = kwargs.get("boost_temp")
@@ -573,8 +633,9 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._home_temp = kwargs.get("home_temp")
         self._sleep_temp = kwargs.get("sleep_temp")
         self._activity_temp = kwargs.get("activity_temp")
-        self._preset_sync_mode = kwargs.get("preset_sync_mode")
-        if True in [
+        self._preset_sync_mode = kwargs["preset_sync_mode"]
+
+        if any(
             temp is not None
             for temp in [
                 self._away_temp,
@@ -585,31 +646,29 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 self._sleep_temp,
                 self._activity_temp,
             ]
-        ]:
+        ):
             self._support_flags |= ClimateEntityFeature.PRESET_MODE
 
-        self._output_precision = int(
-            self.set_none_params_default(
-                kwargs, "output_precision", const.DEFAULT_OUTPUT_PRECISION
-            )
+        self._output_precision = int(kwargs["output_precision"])
+        self._output_min = kwargs["output_min"]
+        self._output_max = kwargs["output_max"]
+
+        self._output_clamp_low = (
+            self._output_min
+            if kwargs.get("output_clamp_low") is None
+            else kwargs["output_clamp_low"]
         )
-        self._output_min = self.set_none_params_default(
-            kwargs, "output_min", const.DEFAULT_OUTPUT_MIN
-        )
-        self._output_max = self.set_none_params_default(
-            kwargs, "output_max", const.DEFAULT_OUTPUT_MAX
-        )
-        self._output_clamp_low = self.set_none_params_default(
-            kwargs, "output_clamp_low", self._output_min
-        )
-        self._output_clamp_high = self.set_none_params_default(
-            kwargs, "output_clamp_high", self._output_max
+        self._output_clamp_high = (
+            self._output_max
+            if kwargs.get("output_clamp_high") is None
+            else kwargs["output_clamp_high"]
         )
 
         out_min_cool = kwargs.get("output_min_cool")
         self._output_min_cool = -abs(out_min_cool) if out_min_cool is not None else None
         out_max_cool = kwargs.get("output_max_cool")
         self._output_max_cool = -abs(out_max_cool) if out_max_cool is not None else None
+
         out_clamp_low_cool = kwargs.get("output_clamp_low_cool")
         self._output_clamp_low_cool = (
             -abs(out_clamp_low_cool)
@@ -631,13 +690,12 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             self.__clamp_high_value_cool__
         ) = self._output_max
 
-        if self._heater_entity_id is not None and self._cooler_entity_id is not None:
-            # If both heater and cooler are defined, or if ac_mode is enabled, we support both heat and cool modes
+        if self._heater_entity_id and self._cooler_entity_id:
             self._attr_hvac_modes = [HVACMode.HEAT, HVACMode.COOL, HVACMode.OFF]
-        elif self._ac_mode or self._cooler_entity_id is not None:
+        elif self._ac_mode or self._cooler_entity_id:
             self._attr_hvac_modes = [HVACMode.COOL, HVACMode.OFF]
             self._ac_mode = True
-        elif self._heater_entity_id is not None:
+        elif self._heater_entity_id:
             self._attr_hvac_modes = [HVACMode.HEAT, HVACMode.OFF]
         else:
             _LOGGER.error(
@@ -648,20 +706,22 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             self._pid_out_min = 0
             self._pid_out_max = 0
             self._ac_mode = False
-        self._last_active_hvac = None
 
+        self._last_active_hvac = None
         self._pid_mode = "auto"
 
-        self._kp = kwargs.get("kp", 100)
-        self._ki = kwargs.get("ki", 0)
-        self._kd = kwargs.get("kd", 0)
-        self._ke = kwargs.get("ke", 0)
-        self._pwm = kwargs.get("pwm", timedelta(minutes=15)).total_seconds()
+        # Mandatory Heat Gains
+        self._kp = kwargs["kp"]
+        self._ki = kwargs["ki"]
+        self._kd = kwargs["kd"]
+        self._ke = kwargs["ke"]
 
+        # Optional Cool Gains
         self._kp_cool = kwargs.get("kp_cool")
         self._ki_cool = kwargs.get("ki_cool")
         self._kd_cool = kwargs.get("kd_cool")
         self._ke_cool = kwargs.get("ke_cool")
+
         pwm_cool = kwargs.get("pwm_cool")
         self._pwm_cool = pwm_cool.total_seconds() if pwm_cool is not None else None
 
@@ -669,9 +729,10 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._control_output = self._pid_output = self._output_min
         self._force_on = False
         self._force_off = False
-        self._boost_pid_off = kwargs.get("boost_pid_off", False)
-        self._autotune = kwargs.get("autotune", "none").lower()
-        if self._autotune.lower() not in [
+        self._boost_pid_off = kwargs["boost_pid_off"]
+
+        self._autotune = str(kwargs["autotune"]).lower()
+        if self._autotune not in [
             "ziegler-nichols",
             "tyreus-luyben",
             "ciancone-marlin",
@@ -681,12 +742,13 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             "brewing",
         ]:
             self._autotune = "none"
-        self._lookback = kwargs.get("lookback", timedelta(hours=2)).total_seconds()
-        self._noiseband = kwargs.get("noiseband", 0.5)
-        self._cold_tolerance = abs(kwargs.get("cold_tolerance", 0.3))
-        self._hot_tolerance = abs(kwargs.get("hot_tolerance", 0.3))
+
+        self._noiseband = kwargs["noiseband"]
+        self._cold_tolerance = abs(kwargs["cold_tolerance"])
+        self._hot_tolerance = abs(kwargs["hot_tolerance"])
         self._last_sensor_update = time.time()
         self._last_ext_sensor_update = time.time()
+
         if self._autotune != "none":
             self._pid_mode = "off"
             self._pid_autotune = pid_controller.PIDAutotune(
@@ -757,15 +819,6 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         """Return the maximum output value."""
         return self._get_parameter("output_max")
 
-    @staticmethod
-    def set_none_params_default(
-        input_dict: dict, parameter_name: str, default_value: Any
-    ) -> Any:
-        """Set a parameter to a default value if it is None."""
-        if input_dict.get(parameter_name) is None:
-            return default_value
-        return input_dict.get(parameter_name)
-
     async def async_added_to_hass(self):
         """Run when entity about to be added."""
         await super().async_added_to_hass()
@@ -815,13 +868,13 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     self._async_ext_sensor_changed,
                 )
             )
-        if self._heater_entity_id is not None:
+        if self._heater_entity_id:
             self.async_on_remove(
                 async_track_state_change_event(
                     self.hass, self._heater_entity_id, self._async_switch_changed
                 )
             )
-        if self._cooler_entity_id is not None:
+        if self._cooler_entity_id:
             self.async_on_remove(
                 async_track_state_change_event(
                     self.hass, self._cooler_entity_id, self._async_switch_changed
