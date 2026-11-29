@@ -1,15 +1,21 @@
 clear_integral:
   name: Clear Integral
   description: Clears the integrating part of the PID.
-  fields:
-    value:
-      description: Integral value to apply
-      example: 1.0
-      required: false
   target:
     entity:
       integration: smart_thermostat
       domain: climate
+  fields:
+    value:
+      name: Integral value
+      description: Integral value to set (defaults to 0.0).
+      required: false
+      advanced: false
+      example: 0.0
+      selector:
+        number:
+          step: any
+          mode: box
 set_pid_mode:
   name: Set PID mode
   description: Selects the PID regulation auto or off.
