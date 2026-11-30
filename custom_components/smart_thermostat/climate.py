@@ -2417,19 +2417,19 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 self._pid_output = int(self._pid_output)
             error = self._pid_controller.error
             self._dt = self._pid_controller.dt
-        if update:
-            _LOGGER.debug(
-                "%s: New PID output: %s (error = %.2f, dt = %.2f, "
-                "p=%.2f, i=%.2f, d=%.2f, e=%.2f)",
-                self.entity_id,
-                str(self._pid_output),
-                error,
-                self._dt,
-                self._p,
-                self._i,
-                self._d,
-                self._e,
-            )
+            if update:
+                _LOGGER.debug(
+                    "%s: New PID output: %s (error = %.2f, dt = %.2f, "
+                    "p=%.2f, i=%.2f, d=%.2f, e=%.2f)",
+                    self.entity_id,
+                    str(self._pid_output),
+                    error,
+                    self._dt,
+                    self._p,
+                    self._i,
+                    self._d,
+                    self._e,
+                )
 
     async def set_control_value(self):
         """Set Output value for heater"""
