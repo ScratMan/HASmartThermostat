@@ -82,6 +82,7 @@
           "ki": "Integral Gain (Ki)",
           "kd": "Derivative Gain (Kd)",
           "ke": "Outdoor Compensation Gain (Ke)",
+          "error_deadband": "Temperature Error Deadband",
           "pwm": "PWM Period",
           "keep_alive": "Keep-alive Interval",
           "derivative_filter": "Derivative Filter Time Constant",
@@ -89,6 +90,7 @@
         },
         "data_description": {
           "ke": "Gain applied to the difference between target and outdoor temperature.",
+          "error_deadband": "Deadband around setpoint where temperature error is treated as zero to prevent hunting and PID oscillations.",
           "pwm": "Full cycle time for pulse-width modulation regulation (required, set to 0 for analog actuators such as valves, thermostats...).",
           "keep_alive": "Periodically re-sends command to the actuator.",
           "derivative_filter": "Time constant (tau) for the low-pass EMA filter applied to the derivative term to smooth sensor noise (set to 0 to disable).",
@@ -162,6 +164,7 @@
               "invert_heater": "Invert Actuator Polarity",
               "force_off_state": "Force Actuator Off When Thermostat is Off",
               "overshoot_protection": "Overshoot Protection",
+              "output_deadband": "Actuator Output Deadband",
               "debug": "Debug Mode"
             },
             "data_description": {
@@ -172,6 +175,7 @@
               "invert_heater": "Enable if the actuator must be turned off to heat (e.g., inverted relay).",
               "force_off_state": "Ensures actuator is physically turned off when HVAC mode is OFF.",
               "overshoot_protection": "Bypasses minimum ON cycle duration if target temperature is exceeded while control output is zero.",
+              "output_deadband": "Minimum change required before sending a new command to analog actuators to reduce wear.",
               "debug": "Enable debug logging."
             }
           }
@@ -296,6 +300,7 @@
           "ki": "Integral Gain (Ki)",
           "kd": "Derivative Gain (Kd)",
           "ke": "Outdoor Compensation Gain (Ke)",
+          "error_deadband": "Temperature Error Deadband",
           "pwm": "PWM Period",
           "keep_alive": "Keep-alive Interval",
           "derivative_filter": "Derivative Filter Time Constant",
@@ -303,6 +308,7 @@
         },
         "data_description": {
           "ke": "Gain applied to the difference between target and outdoor temperature.",
+          "error_deadband": "Deadband around setpoint where temperature error is treated as zero to prevent hunting and PID oscillations.",
           "pwm": "Full cycle time for pulse-width modulation regulation (required, set to 0 for analog actuators such as valves, thermostats...).",
           "keep_alive": "Periodically re-sends command to the actuator.",
           "derivative_filter": "Time constant (tau) for the low-pass EMA filter applied to the derivative term to smooth sensor noise (set to 0 to disable).",
@@ -376,6 +382,7 @@
               "invert_heater": "Invert Actuator Polarity",
               "force_off_state": "Force Actuator Off When Thermostat is Off",
               "overshoot_protection": "Overshoot Protection",
+              "output_deadband": "Actuator Output Deadband",
               "debug": "Debug Mode"
             },
             "data_description": {
@@ -386,6 +393,7 @@
               "invert_heater": "Enable if the actuator must be turned off to heat (e.g., inverted relay).",
               "force_off_state": "Ensures actuator is physically turned off when HVAC mode is OFF.",
               "overshoot_protection": "Bypasses minimum ON cycle duration if target temperature is exceeded while control output is zero.",
+              "output_deadband": "Minimum change required before sending a new command to analog actuators to reduce wear.",
               "debug": "Enable debug logging."
             }
           }

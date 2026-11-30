@@ -82,6 +82,7 @@
           "ki": "Guadagno Integrale (Ki)",
           "kd": "Guadagno Derivativo (Kd)",
           "ke": "Guadagno Compensazione Esterna (Ke)",
+          "error_deadband": "Banda morta errore temperatura",
           "pwm": "Periodo PWM",
           "keep_alive": "Intervallo Keep-alive",
           "derivative_filter": "Costante di tempo filtro derivativo",
@@ -89,6 +90,7 @@
         },
         "data_description": {
           "ke": "Guadagno applicato alla differenza tra temperatura impostata ed esterna.",
+          "error_deadband": "Banda morta attorno al setpoint in cui l'errore di temperatura è considerato zero per evitare oscillazioni del PID.",
           "pwm": "Tempo di ciclo completo per la regolazione PWM (obbligatorio, impostare a 0 per attuatori analogici come valvole, termostati...).",
           "keep_alive": "Invia periodicamente il comando all'attuatore.",
           "derivative_filter": "Costante di tempo (tau) per il filtro passa-basso EMA applicato al termine derivativo per smussare il rumore del sensore (0 per disabilitare).",
@@ -162,6 +164,7 @@
               "invert_heater": "Inverti polarità attuatore",
               "force_off_state": "Forza lo spegnimento dell'attuatore quando il termostato è OFF",
               "overshoot_protection": "Protezione dal superamento (Overshoot)",
+              "output_deadband": "Soglia di variazione attuatore",
               "debug": "Modalità debug"
             },
             "data_description": {
@@ -172,6 +175,7 @@
               "invert_heater": "Attiva se l'attuatore deve essere spento per riscaldare (es. relè invertito).",
               "force_off_state": "Garantisce che l'attuatore sia spento quando la modalità HVAC è OFF.",
               "overshoot_protection": "Bypassa la durata minima di accensione se la temperatura supera il setpoint mentre l'uscita di controllo è zero.",
+              "output_deadband": "Variazione minima richiesta prima di inviare un nuovo comando agli attuatori analogici per ridurre l'usura meccanica.",
               "debug": "Attiva la modalità di debug."
             }
           }
@@ -296,6 +300,7 @@
           "ki": "Guadagno Integrale (Ki)",
           "kd": "Guadagno Derivativo (Kd)",
           "ke": "Guadagno Compensazione Esterna (Ke)",
+          "error_deadband": "Banda morta errore temperatura",
           "pwm": "Periodo PWM",
           "keep_alive": "Intervallo Keep-alive",
           "derivative_filter": "Costante di tempo filtro derivativo",
@@ -303,6 +308,7 @@
         },
         "data_description": {
           "ke": "Guadagno applicato alla differenza tra temperatura impostata ed esterna.",
+          "error_deadband": "Banda morta attorno al setpoint in cui l'errore di temperatura è considerato zero per evitare oscillazioni del PID.",
           "pwm": "Tempo di ciclo completo per la regolazione PWM (obbligatorio, impostare a 0 per attuatori analogici come valvole, termostati...).",
           "keep_alive": "Invia periodicamente il comando all'attuatore.",
           "derivative_filter": "Costante di tempo (tau) per il filtro passa-basso EMA applicato al termine derivativo per smussare il rumore del sensore (0 per disabilitare).",
@@ -376,6 +382,7 @@
               "invert_heater": "Inverti polarità attuatore",
               "force_off_state": "Forza lo spegnimento dell'attuatore quando il termostato è OFF",
               "overshoot_protection": "Protezione dal superamento (Overshoot)",
+              "output_deadband": "Soglia di variazione attuatore",
               "debug": "Modalità debug"
             },
             "data_description": {
@@ -386,6 +393,7 @@
               "invert_heater": "Attiva se l'attuatore deve essere spento per riscaldare (es. relè invertito).",
               "force_off_state": "Garantisce che l'attuatore sia spento quando la modalità HVAC è OFF.",
               "overshoot_protection": "Bypassa la durata minima di accensione se la temperatura supera il setpoint mentre l'uscita di controllo è zero.",
+              "output_deadband": "Variazione minima richiesta prima di inviare un nuovo comando agli attuatori analogici per ridurre l'usura meccanica.",
               "debug": "Attiva la modalità di debug."
             }
           }

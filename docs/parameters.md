@@ -45,6 +45,7 @@ All parameters are categorized below by functional area.
 | `ki` | float | `0.0` | Integral gain for heating mode. |
 | `kd` | float | `0.0` | Derivative gain for heating mode. |
 | `ke` | float | `0.0` | Outdoor temperature compensation gain for heating mode. |
+| `error_deadband` | float | `0.0` | Temperature deadband around setpoint where error is treated as zero to prevent hunting and PID oscillations. |
 | `pwm` | duration | `00:15:00` | Pulse-Width Modulation cycle time for binary ON/OFF heaters. |
 | `derivative_filter` | duration | `00:00:00` | Time constant ($\tau$) for EMA low-pass filter on $D$ term. |
 | `sampling_period` | duration | `00:00:00` | Interval between PID computations. If `0`, calculates on every sensor update. |
@@ -75,6 +76,7 @@ All parameters are categorized below by functional area.
 | `output_precision` | integer | `1` | Decimals for control output (set to `0` for integer valve levels). |
 | `output_min` | float | `0.0` | Minimum control output value (Heating). |
 | `output_max` | float | `100.0` | Maximum control output value (Heating). |
+| `output_deadband` | float | `0.0` | Minimum change threshold required before updating analog actuator values (prevents micro-adjustments and mechanical wear). |
 | `out_clamp_low` | float \| string | `output_min` | Low output clamp boundary or entity ID (Heating). |
 | `out_clamp_high` | float \| string | `output_max` | High output clamp boundary or entity ID (Heating). |
 | `output_min_cool` | float | `None` | Minimum control output value for cooling (falls back to `-output_max`). |

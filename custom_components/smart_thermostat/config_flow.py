@@ -157,6 +157,9 @@ PID_SCHEMA = vol.Schema(
         vol.Optional(
             const.CONF_SAMPLING_PERIOD, default=const.DEFAULT_SAMPLING_PERIOD_DURATION
         ): DURATION_SELECTOR,
+        vol.Optional(
+            const.CONF_ERROR_DEADBAND, default=const.DEFAULT_ERROR_DEADBAND
+        ): NUMBER_SELECTOR,
         vol.Optional("autotune_options"): section(
             vol.Schema(
                 {
@@ -202,6 +205,9 @@ ADVANCED_SCHEMA = vol.Schema(
         ): NUMBER_SELECTOR,
         vol.Optional(
             const.CONF_OUTPUT_MAX, default=const.DEFAULT_OUTPUT_MAX
+        ): NUMBER_SELECTOR,
+        vol.Optional(
+            const.CONF_OUTPUT_DEADBAND, default=const.DEFAULT_OUTPUT_DEADBAND
         ): NUMBER_SELECTOR,
         vol.Optional(const.CONF_OUT_CLAMP_LOW): CLAMP_SELECTOR,
         vol.Optional(const.CONF_OUT_CLAMP_HIGH): CLAMP_SELECTOR,

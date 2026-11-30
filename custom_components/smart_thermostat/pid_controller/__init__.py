@@ -21,6 +21,7 @@ class PID:
         out_max=float("+inf"),
         sampling_period=0,
         derivative_filter=0,
+        error_deadband=0.0,
     ):
         """A proportional-integral-derivative controller.
         :param kp: Proportional coefficient.
@@ -39,6 +40,8 @@ class PID:
         :type sampling_period: float
         :param derivative_filter: Time constant for the derivative filter.
         :type derivative_filter: float
+        :param error_deadband: Temperature error deadband where error is considered as null
+        :type error_deadband: float
         """
         if kp is None:
             raise ValueError("kp must be specified")
@@ -74,6 +77,7 @@ class PID:
         self._external = 0
         self._sampling_period = sampling_period
         self._derivative_filter = derivative_filter
+        self._error_deadband = float(error_deadband)
 
     @property
     def out_max(self):
@@ -124,7 +128,7 @@ class PID:
     def dt(self):
         return self._dt
 
-    def set_pid_param(self, kp=None, ki=None, kd=None, ke=None):
+    def set_pid_param(self, kp=None, ki=None, kd=None, ke=None, error_deadband=None):
         """Set PID parameters dynamically."""
         if kp is not None and isinstance(kp, (int, float)):
             self._Kp = kp
@@ -134,6 +138,8 @@ class PID:
             self._Kd = kd
         if ke is not None and isinstance(ke, (int, float)):
             self._Ke = ke
+        if error_deadband is not None and isinstance(error_deadband, (int, float)):
+            self._error_deadband = float(error_deadband)
 
     def clear_samples(self, clear_integral=False):
         """Clear the samples values and timestamp to restart PID from clean state after
@@ -176,6 +182,8 @@ class PID:
 
         # Compute all the working error variables
         self._error = set_point - input_val
+        if abs(self._error) <= self._error_deadband:
+            self._error = 0.0
         if self._last_input is not None:
             self._input_diff = self._input - self._last_input
         else:

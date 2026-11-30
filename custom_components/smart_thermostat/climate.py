@@ -231,6 +231,12 @@ def _build_parameters(hass: HomeAssistant, config: Mapping[str, Any]) -> dict[st
             const.CONF_DERIVATIVE_FILTER,
             cv.time_period(const.DEFAULT_DERIVATIVE_FILTER),
         ),
+        "output_deadband": _get_with_default(
+            normalized, const.CONF_OUTPUT_DEADBAND, const.DEFAULT_OUTPUT_DEADBAND
+        ),
+        "error_deadband": _get_with_default(
+            normalized, const.CONF_ERROR_DEADBAND, const.DEFAULT_ERROR_DEADBAND
+        ),
         # Optional durations (can legitimately be None)
         "min_off_cycle_duration": normalized.get(const.CONF_MIN_OFF_CYCLE_DURATION),
         "min_cycle_duration_pid_off": normalized.get(
@@ -439,6 +445,14 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
             cv.time_period, cv.positive_timedelta
         ),
         vol.Optional(
+            const.CONF_ERROR_DEADBAND,
+            default=const.DEFAULT_ERROR_DEADBAND,
+        ): vol.Coerce(float),
+        vol.Optional(
+            const.CONF_OUTPUT_DEADBAND,
+            default=const.DEFAULT_OUTPUT_DEADBAND,
+        ): vol.Coerce(float),
+        vol.Optional(
             const.CONF_SAMPLING_PERIOD, default=const.DEFAULT_SAMPLING_PERIOD
         ): vol.All(cv.time_period, cv.positive_timedelta),
         vol.Optional(
@@ -582,6 +596,9 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._derivative_filter = kwargs["derivative_filter"]
         self._derivative_filter_seconds = self._derivative_filter.total_seconds()
 
+        self._output_deadband = float(kwargs["output_deadband"])
+        self._error_deadband = float(kwargs["error_deadband"])
+
         self._output_safety = kwargs["output_safety"]
         self._hvac_mode = kwargs.get("initial_hvac_mode")
         self._saved_target_temp = kwargs.get("target_temp") or kwargs.get("away_temp")
@@ -595,6 +612,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._last_switch_state = None
         self._last_analog_state = None
         self._last_analog_cycle_time = None
+        self._last_sent_analog_value = None
 
         # Mandatory / Optional cycle durations
         self._min_on_cycle_duration_pid_on = kwargs["min_cycle_duration"]
@@ -793,6 +811,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 self._pid_out_max,
                 self._sampling_period.total_seconds(),
                 self._derivative_filter_seconds,
+                self._error_deadband,
             )
 
     @property
@@ -2273,6 +2292,28 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         if self._last_analog_state is None:
             self._last_analog_state = target_active
 
+        # Check Output Deadband threshold for analog variations
+        if (
+            not state_transition
+            and self._output_deadband > 0.0
+            and self._last_sent_analog_value is not None
+        ):
+            delta = abs(value - self._last_sent_analog_value)
+            # Allow mandatory limits (0% shutoff and 100% full open) to bypass deadband
+            if delta < self._output_deadband and value not in (
+                self._output_min,
+                self._output_max,
+            ):
+                _LOGGER.debug(
+                    "%s: Reject analog change to %.2f (delta %.2f < deadband %.2f) for %s",
+                    self.entity_id,
+                    value,
+                    delta,
+                    self._output_deadband,
+                    ", ".join(entities),
+                )
+                return
+
         _LOGGER.debug(
             "%s: Change state of %s to %s",
             self.entity_id,
@@ -2358,6 +2399,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 )
 
         # If a real transition 0 <-> >0 has occurred, we update the cycle timer
+        self._last_sent_analog_value = value
         if state_transition:
             self._mark_analog_state(target_active)
 
@@ -2440,6 +2482,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                         self._pid_out_max,
                         self._sampling_period.total_seconds(),
                         self._derivative_filter_seconds,
+                        self._error_deadband,
                     )
                     self._autotune = "none"
             self._pid_output = self._pid_autotune.output

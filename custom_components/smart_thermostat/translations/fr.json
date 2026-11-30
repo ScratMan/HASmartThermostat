@@ -82,6 +82,7 @@
           "ki": "Gain Intégral (Ki)",
           "kd": "Gain Dérivé (Kd)",
           "ke": "Gain Compensation Extérieure (Ke)",
+          "error_deadband": "Zone morte d'erreur de température",
           "pwm": "Période PWM",
           "keep_alive": "Intervalle Keep-alive",
           "derivative_filter": "Constante de temps du filtre dérivé",
@@ -89,6 +90,7 @@
         },
         "data_description": {
           "ke": "Coefficient appliqué à la différence entre la consigne et la température extérieure.",
+          "error_deadband": "Plage autour de la consigne où l'erreur de température est considérée comme nulle pour éviter les oscillations.",
           "pwm": "Temps de cycle complet pour la régulation en largeur d'impulsion (obligatoire, mettre 0 pour des actionneurs analogiques type vanne, thermostats...).",
           "keep_alive": "Renvoie la commande à l'actionneur à intervalle régulier.",
           "derivative_filter": "Constante de temps (tau) du filtre passe-bas EMA appliqué au terme dérivé pour lisser le bruit du capteur (0 pour désactiver).",
@@ -162,6 +164,7 @@
               "invert_heater": "Inverser la polarité de l'actionneur",
               "force_off_state": "Forcer l'extinction de l'actionneur quand le thermostat est à OFF",
               "overshoot_protection": "Protection contre les dépassements (Overshoot)",
+              "output_deadband": "Seuil de variation d'actionneur",
               "debug": "Mode débogage"
             },
             "data_description": {
@@ -172,6 +175,7 @@
               "invert_heater": "Activez si l'actionneur doit être éteint pour chauffer (ex: relais inversé).",
               "force_off_state": "S'assure que l'actionneur est physiquement éteint lorsque le mode HVAC est OFF.",
               "overshoot_protection": "Ignore la durée minimale de marche si la température dépasse la consigne alors que la sortie de commande est nulle.",
+              "output_deadband": "Variation minimale requise avant d'envoyer une nouvelle commande aux actionneurs analogiques afin de réduire l'usure.",
               "debug": "Active le mode débogage."
             }
           }
@@ -296,6 +300,7 @@
           "ki": "Gain Intégral (Ki)",
           "kd": "Gain Dérivé (Kd)",
           "ke": "Gain Compensation Extérieure (Ke)",
+          "error_deadband": "Zone morte d'erreur de température",
           "pwm": "Période PWM",
           "keep_alive": "Intervalle Keep-alive",
           "derivative_filter": "Constante de temps du filtre dérivé",
@@ -303,6 +308,7 @@
         },
         "data_description": {
           "ke": "Coefficient appliqué à la différence entre la consigne et la température extérieure.",
+          "error_deadband": "Plage autour de la consigne où l'erreur de température est considérée comme nulle pour éviter les oscillations.",
           "pwm": "Temps de cycle complet pour la régulation en largeur d'impulsion (obligatoire, mettre 0 pour des actionneurs analogiques type vanne, thermostats...).",
           "keep_alive": "Renvoie la commande à l'actionneur à intervalle régulier.",
           "derivative_filter": "Constante de temps (tau) du filtre passe-bas EMA appliqué au terme dérivé pour lisser le bruit du capteur (0 pour désactiver).",
@@ -376,6 +382,7 @@
               "invert_heater": "Inverser la polarité de l'actionneur",
               "force_off_state": "Forcer l'extinction de l'actionneur quand le thermostat est à OFF",
               "overshoot_protection": "Protection contre les dépassements (Overshoot)",
+              "output_deadband": "Seuil de variation d'actionneur",
               "debug": "Mode débogage"
             },
             "data_description": {
@@ -386,6 +393,7 @@
               "invert_heater": "Activez si l'actionneur doit être éteint pour chauffer (ex: relais inversé).",
               "force_off_state": "S'assure que l'actionneur est physiquement éteint lorsque le mode HVAC est OFF.",
               "overshoot_protection": "Ignore la durée minimale de marche si la température dépasse la consigne alors que la sortie de commande est nulle.",
+              "output_deadband": "Variation minimale requise avant d'envoyer une nouvelle commande aux actionneurs analogiques afin de réduire l'usure.",
               "debug": "Active le mode débogage."
             }
           }

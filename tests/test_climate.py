@@ -18,6 +18,7 @@ from pytest_homeassistant.common import mock_restore_cache
 
 from custom_components.smart_thermostat.climate import SmartThermostat
 from custom_components.smart_thermostat.const import DOMAIN
+from tests.test_min_cycle import _entity, _restore, _setup_services, _thermostat_config
 
 # Home Assistant 2026.11 renamed the temperature properties and _attr_ shorthands
 HAS_NATIVE_TEMPERATURE = hasattr(ClimateEntity, "native_temperature_unit")
@@ -683,3 +684,96 @@ async def test_sensor_unavailable_from_startup_triggers_safety(hass, freezer):
     # 4. Verify watchdog triggered safety mode despite never receiving a valid temperature state
     state = hass.states.get(entity_id)
     assert state.attributes["control_output"] == output_safety_val
+
+
+@pytest.mark.parametrize("error_deadband", [0.0, 0.5])
+async def test_error_deadband(hass, error_deadband):
+    """Test that error_deadband treats small temperature errors as zero to prevent PID hunting."""
+    config = _thermostat_config(
+        target_temp=20.0,
+        kp=10.0,
+        ki=0.0,
+        kd=0.0,
+        error_deadband=error_deadband,
+    )
+
+    _restore(hass)
+    assert await async_setup_component(hass, CLIMATE_DOMAIN, config)
+    await hass.async_block_till_done()
+
+    entity = _entity(hass)
+
+    # Temperature set to 19.8 °C (error = 0.2 °C, within the 0.5 °C deadband)
+    hass.states.async_set("sensor.temperature", "19.8")
+    await entity._async_control_heating(calc_pid=True)
+    await hass.async_block_till_done()
+
+    if error_deadband > 0:
+        # Error is treated as 0.0 -> P term = 0.0 -> PID control output = 0.0
+        assert entity._control_output == 0.0
+    else:
+        # Deadband disabled: Error = 0.2 -> P term = 10.0 * 0.2 = 2.0
+        assert entity._control_output == 2.0
+
+
+@pytest.mark.parametrize("output_deadband", [0.0, 5.0])
+async def test_output_deadband(hass, output_deadband):
+    """Test that output_deadband suppresses minor output changes for analog actuators while allowing 0% shutoff bypass."""
+    await _setup_services(hass, follow_state=True)
+    await async_setup_component(hass, "input_number", {})
+    await hass.async_block_till_done()
+
+    last_number_value: float | None = None
+
+    async def _handle_set_value(call):
+        nonlocal last_number_value
+        last_number_value = call.data.get("value")
+        hass.states.async_set("input_number.analog_heater", f"{last_number_value}")
+
+    hass.services.async_register("input_number", "set_value", _handle_set_value)
+
+    hass.states.async_set("sensor.temperature", "18.0")
+    hass.states.async_set("input_number.analog_heater", "0.0")
+
+    config = _thermostat_config(
+        heater="input_number.analog_heater",
+        target_temp=20.0,
+        kp=10.0,
+        ki=0.0,
+        kd=0.0,
+        min_cycle_duration="00:00:00",
+        output_deadband=output_deadband,
+    )
+
+    _restore(hass)
+    assert await async_setup_component(hass, CLIMATE_DOMAIN, config)
+    await hass.async_block_till_done()
+
+    entity = _entity(hass)
+
+    # Step 1: Initial heating demand (18.0 °C -> PID output = 20.0%)
+    hass.states.async_set("sensor.temperature", "18.0")
+    await entity._async_control_heating(calc_pid=True)
+    await hass.async_block_till_done()
+
+    assert last_number_value == 20.0
+
+    # Step 2: Minor temperature change (17.7 °C -> PID output = 23.0%, delta = 3.0%)
+    hass.states.async_set("sensor.temperature", "17.7")
+    await entity._async_control_heating(calc_pid=True)
+    await hass.async_block_till_done()
+
+    if output_deadband > 0:
+        # Delta 3.0% < deadband 5.0%: command rejected, actuator stays at 20.0%
+        assert last_number_value == 20.0
+    else:
+        # Deadband disabled: command sent, actuator updated to 23.0%
+        assert last_number_value == 23.0
+
+    # Step 3: Overshoot / target reached (21.0 °C -> PID output = 0.0%)
+    # Full shutoff (0.0%) must bypass the output_deadband threshold
+    hass.states.async_set("sensor.temperature", "21.0")
+    await entity._async_control_heating(calc_pid=True)
+    await hass.async_block_till_done()
+
+    assert last_number_value == 0.0
