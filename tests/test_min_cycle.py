@@ -316,3 +316,101 @@ async def test_mixed_digital_and_analog_isolated_min_cycles(hass, freezer):
     # OFF -> ON transition is now allowed for both entities
     assert hass.states.get("switch.digital_heater").state == "on"
     assert last_number_value == 40.0
+
+
+@pytest.mark.parametrize("overshoot_protection", [False, True])
+async def test_overshoot_protection_pwm(hass, freezer, overshoot_protection):
+    """Test that overshoot protection bypasses min ON cycle duration for PWM switch when enabled, and respects it when disabled."""
+    calls = await _setup_services(hass, follow_state=True)
+
+    config = _thermostat_config(
+        initial_hvac_mode=HVACMode.HEAT,
+        target_temp=20.0,
+        pwm=timedelta(seconds=60),
+        min_cycle_duration="00:02:00",
+        overshoot_protection=overshoot_protection,
+        kp=10.0,
+        ki=0.0,
+    )
+
+    hass.states.async_set("sensor.temperature", "19.0")
+    hass.states.async_set("switch.heater_switch", "off")
+    assert await async_setup_component(hass, CLIMATE_DOMAIN, config)
+    await hass.async_block_till_done()
+
+    entity = _entity(hass)
+    assert hass.states.get("switch.heater_switch").state == "on"
+
+    # Advance 10 s (well within the 2-minute minimum ON cycle duration)
+    freezer.tick(timedelta(seconds=10))
+
+    # Target temperature overshoot (21.0 °C > 20.0 °C), PID output drops to 0.0
+    hass.states.async_set("sensor.temperature", "21.0")
+    await entity._async_control_heating(calc_pid=True)
+    await hass.async_block_till_done()
+
+    if overshoot_protection:
+        # With protection enabled: switch turns OFF immediately bypassing min_cycle_duration
+        assert hass.states.get("switch.heater_switch").state == "off"
+        assert calls[-1][0] == "turn_off"
+    else:
+        # Without protection: min_cycle_duration blocks shutoff, switch remains ON
+        assert hass.states.get("switch.heater_switch").state == "on"
+        assert calls[-1][0] == "turn_on"
+
+
+@pytest.mark.parametrize("overshoot_protection", [False, True])
+async def test_overshoot_protection_analog(hass, freezer, overshoot_protection):
+    """Test that overshoot protection bypasses min ON cycle duration for analog actuator when enabled, and respects it when disabled."""
+    await _setup_services(hass, follow_state=True)
+    await async_setup_component(hass, "input_number", {})
+    await hass.async_block_till_done()
+
+    last_number_value: float | None = None
+
+    async def _handle_set_value(call):
+        nonlocal last_number_value
+        last_number_value = call.data.get("value")
+        hass.states.async_set("input_number.analog_heater", f"{last_number_value}")
+
+    hass.services.async_register("input_number", "set_value", _handle_set_value)
+
+    hass.states.async_set("sensor.temperature", "18.0")
+    hass.states.async_set("input_number.analog_heater", "0.0")
+
+    config = _thermostat_config(
+        heater="input_number.analog_heater",
+        target_temp=20.0,
+        kp=10.0,
+        ki=0.0,
+        min_cycle_duration="00:02:00",
+        overshoot_protection=overshoot_protection,
+    )
+
+    _restore(hass)
+    assert await async_setup_component(hass, CLIMATE_DOMAIN, config)
+    await hass.async_block_till_done()
+
+    entity = _entity(hass)
+
+    # Initial heating demand: 18.0 °C -> PID output = 20.0%
+    hass.states.async_set("sensor.temperature", "18.0")
+    await entity._async_control_heating(calc_pid=True)
+    await hass.async_block_till_done()
+
+    assert last_number_value == 20.0
+
+    # Advance 30 s (well within the 2-minute minimum ON cycle duration)
+    freezer.tick(timedelta(seconds=30))
+
+    # Target temperature overshoot (21.0 °C > 20.0 °C), PID output drops to 0.0
+    hass.states.async_set("sensor.temperature", "21.0")
+    await entity._async_control_heating(calc_pid=True)
+    await hass.async_block_till_done()
+
+    if overshoot_protection:
+        # With protection enabled: min ON duration is bypassed, analog valve drops immediately to 0.0
+        assert last_number_value == 0.0
+    else:
+        # Without protection: min ON duration blocks 0.0 setpoint, analog valve retains previous value (20.0)
+        assert last_number_value == 20.0

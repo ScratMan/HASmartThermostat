@@ -298,6 +298,11 @@ def _build_parameters(hass: HomeAssistant, config: Mapping[str, Any]) -> dict[st
         "ke_cool": normalized.get(const.CONF_KE_COOL),
         # Tuning & Flags
         "boost_pid_off": _get_with_default(normalized, const.CONF_BOOST_PID_OFF, False),
+        "overshoot_protection": _get_with_default(
+            normalized,
+            const.CONF_OVERSHOOT_PROTECTION,
+            const.DEFAULT_OVERSHOOT_PROTECTION,
+        ),
         "autotune": _get_with_default(
             normalized, const.CONF_AUTOTUNE, const.DEFAULT_AUTOTUNE
         ),
@@ -442,6 +447,10 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
         vol.Optional(
             const.CONF_OUTPUT_SAFETY, default=const.DEFAULT_OUTPUT_SAFETY
         ): vol.Coerce(float),
+        vol.Optional(
+            const.CONF_OVERSHOOT_PROTECTION,
+            default=const.DEFAULT_OVERSHOOT_PROTECTION,
+        ): cv.boolean,
         vol.Optional(const.CONF_INITIAL_HVAC_MODE): vol.In(
             [HVACMode.COOL, HVACMode.HEAT, HVACMode.OFF]
         ),
@@ -651,8 +660,8 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             self._support_flags |= ClimateEntityFeature.PRESET_MODE
 
         self._output_precision = int(kwargs["output_precision"])
-        self._output_min = kwargs["output_min"]
-        self._output_max = kwargs["output_max"]
+        self._output_min = abs(kwargs["output_min"])
+        self._output_max = abs(kwargs["output_max"])
 
         self._output_clamp_low = (
             self._output_min
@@ -731,6 +740,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._force_on = False
         self._force_off = False
         self._boost_pid_off = kwargs["boost_pid_off"]
+        self._overshoot_protection = kwargs["overshoot_protection"]
 
         self._autotune = str(kwargs["autotune"]).lower()
         if self._autotune not in [
@@ -2085,6 +2095,30 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         if self._last_switch_cycle_time is None:
             return True
         duration = self.min_off_cycle_duration if active else self.min_on_cycle_duration
+        # Check if overshooting target while control output is 0
+        is_overshooting = (
+            self._hvac_mode == HVACMode.HEAT and self._current_temp > self._target_temp
+        ) or (
+            self._hvac_mode == HVACMode.COOL and self._current_temp < self._target_temp
+        )
+
+        # Check control output is minimal
+        is_output_zero = abs(self._control_output) <= self._output_min
+
+        # Bypass min on cycle duration if overshooting while PID says we shouldn't heat/cool
+        if (
+            not active
+            and self._overshoot_protection
+            and is_overshooting
+            and is_output_zero
+        ):
+            _LOGGER.debug(
+                "%s: Overshoot protection active (T=%.2f, SP=%.2f), bypassing min ON cycle",
+                self.entity_id,
+                self._current_temp,
+                self._target_temp,
+            )
+            return True
         return (
             time.monotonic() - self._last_switch_cycle_time >= duration.total_seconds()
         )
@@ -2094,6 +2128,32 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         if self._last_analog_cycle_time is None:
             return True
         duration = self.min_off_cycle_duration if active else self.min_on_cycle_duration
+
+        # Check if overshooting target while control output is 0
+        is_overshooting = (
+            self._hvac_mode == HVACMode.HEAT and self._current_temp > self._target_temp
+        ) or (
+            self._hvac_mode == HVACMode.COOL and self._current_temp < self._target_temp
+        )
+
+        # Check control output is minimal
+        is_output_zero = abs(self._control_output) <= self._output_min
+
+        # Bypass min on cycle duration if overshooting while PID says we shouldn't heat/cool
+        if (
+            not active
+            and self._overshoot_protection
+            and is_overshooting
+            and is_output_zero
+        ):
+            _LOGGER.debug(
+                "%s: Overshoot protection active (T=%.2f, SP=%.2f), bypassing min ON cycle (analog)",
+                self.entity_id,
+                self._current_temp,
+                self._target_temp,
+            )
+            return True
+
         return (
             time.monotonic() - self._last_analog_cycle_time >= duration.total_seconds()
         )
@@ -2193,13 +2253,14 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         """Set the analog value for the given entities while respecting an isolated cycle timer."""
         target_active = value > 0
 
-        # Store initial state if it's the first time we are setting an analog value
-        if self._last_analog_state is None:
-            self._last_analog_state = target_active
-
         # Only enforce the cycle timer if there is a state transition (0 <-> >0)
-        state_transition = target_active != self._last_analog_state
-        if state_transition and not self._min_analog_cycle_allows(target_active):
+        first_turn_on = self._last_analog_state is None
+        state_transition = first_turn_on or (target_active != self._last_analog_state)
+        if (
+            not first_turn_on
+            and state_transition
+            and not self._min_analog_cycle_allows(target_active)
+        ):
             _LOGGER.debug(
                 "%s: Reject analog state change to %s for %s: Analog cycle is too short",
                 self.entity_id,
@@ -2207,6 +2268,10 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 ", ".join(entities),
             )
             return
+
+        # Store initial state if it's the first time we are setting an analog value
+        if self._last_analog_state is None:
+            self._last_analog_state = target_active
 
         _LOGGER.debug(
             "%s: Change state of %s to %s",

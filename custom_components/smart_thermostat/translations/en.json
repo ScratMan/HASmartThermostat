@@ -161,6 +161,7 @@
               "output_safety": "Safety Output Value",
               "invert_heater": "Invert Actuator Polarity",
               "force_off_state": "Force Actuator Off When Thermostat is Off",
+              "overshoot_protection": "Overshoot Protection",
               "debug": "Debug Mode"
             },
             "data_description": {
@@ -170,6 +171,7 @@
               "output_safety": "Output percentage applied if sensor is stalled or offline.",
               "invert_heater": "Enable if the actuator must be turned off to heat (e.g., inverted relay).",
               "force_off_state": "Ensures actuator is physically turned off when HVAC mode is OFF.",
+              "overshoot_protection": "Bypasses minimum ON cycle duration if target temperature is exceeded while control output is zero.",
               "debug": "Enable debug logging."
             }
           }
@@ -373,6 +375,7 @@
               "output_safety": "Safety Output Value",
               "invert_heater": "Invert Actuator Polarity",
               "force_off_state": "Force Actuator Off When Thermostat is Off",
+              "overshoot_protection": "Overshoot Protection",
               "debug": "Debug Mode"
             },
             "data_description": {
@@ -382,6 +385,7 @@
               "output_safety": "Output percentage applied if sensor is stalled or offline.",
               "invert_heater": "Enable if the actuator must be turned off to heat (e.g., inverted relay).",
               "force_off_state": "Ensures actuator is physically turned off when HVAC mode is OFF.",
+              "overshoot_protection": "Bypasses minimum ON cycle duration if target temperature is exceeded while control output is zero.",
               "debug": "Enable debug logging."
             }
           }

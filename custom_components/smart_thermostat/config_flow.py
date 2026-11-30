@@ -232,6 +232,9 @@ ADVANCED_SCHEMA = vol.Schema(
                     vol.Required(
                         const.CONF_FORCE_OFF_STATE, default=True
                     ): selector.BooleanSelector(),
+                    vol.Required(
+                        const.CONF_OVERSHOOT_PROTECTION, default=False
+                    ): selector.BooleanSelector(),
                     vol.Optional(
                         const.CONF_DEBUG, default=False
                     ): selector.BooleanSelector(),

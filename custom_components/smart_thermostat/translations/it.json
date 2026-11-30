@@ -161,6 +161,7 @@
               "output_safety": "Valore di sicurezza di uscita",
               "invert_heater": "Inverti polarità attuatore",
               "force_off_state": "Forza lo spegnimento dell'attuatore quando il termostato è OFF",
+              "overshoot_protection": "Protezione dal superamento (Overshoot)",
               "debug": "Modalità debug"
             },
             "data_description": {
@@ -170,6 +171,7 @@
               "output_safety": "Percentuale di uscita applicata quando il sensore è bloccato o non disponibile.",
               "invert_heater": "Attiva se l'attuatore deve essere spento per riscaldare (es. relè invertito).",
               "force_off_state": "Garantisce che l'attuatore sia spento quando la modalità HVAC è OFF.",
+              "overshoot_protection": "Bypassa la durata minima di accensione se la temperatura supera il setpoint mentre l'uscita di controllo è zero.",
               "debug": "Attiva la modalità di debug."
             }
           }
@@ -373,6 +375,7 @@
               "output_safety": "Valore di sicurezza di uscita",
               "invert_heater": "Inverti polarità attuatore",
               "force_off_state": "Forza lo spegnimento dell'attuatore quando il termostato è OFF",
+              "overshoot_protection": "Protezione dal superamento (Overshoot)",
               "debug": "Modalità debug"
             },
             "data_description": {
@@ -382,6 +385,7 @@
               "output_safety": "Percentuale di uscita applicata quando il sensore è bloccato o non disponibile.",
               "invert_heater": "Attiva se l'attuatore deve essere spento per riscaldare (es. relè invertito).",
               "force_off_state": "Garantisce che l'attuatore sia spento quando la modalità HVAC è OFF.",
+              "overshoot_protection": "Bypassa la durata minima di accensione se la temperatura supera il setpoint mentre l'uscita di controllo è zero.",
               "debug": "Attiva la modalità di debug."
             }
           }

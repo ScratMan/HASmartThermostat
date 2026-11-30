@@ -161,6 +161,7 @@
               "output_safety": "Sicherheitsausgangswert",
               "invert_heater": "Aktorpolarität umkehren",
               "force_off_state": "Aktor erzwingen auszuschalten, wenn Thermostat AUS ist",
+              "overshoot_protection": "Überschreitungsschutz",
               "debug": "Debug-Modus"
             },
             "data_description": {
@@ -170,6 +171,7 @@
               "output_safety": "Ausgangsprozentsatz, der angewendet wird, wenn der Sensor blockiert oder nicht verfügbar ist.",
               "invert_heater": "Aktivieren, wenn der Aktor ausgeschaltet werden muss, um zu heizen (z. B. inverses Relais).",
               "force_off_state": "Stellt sicher, dass der Aktor physisch ausgeschaltet wird, wenn der HVAC-Modus AUS ist.",
+              "overshoot_protection": "Umgeht die Mindesteinschaltdauer, wenn die Soll-Temperatur überschritten wird und der Steuerausgang Null ist.",
               "debug": "Debug-Modus aktivieren."
             }
           }
@@ -373,6 +375,7 @@
               "output_safety": "Sicherheitsausgangswert",
               "invert_heater": "Aktorpolarität umkehren",
               "force_off_state": "Aktor erzwingen auszuschalten, wenn Thermostat AUS ist",
+              "overshoot_protection": "Überschreitungsschutz",
               "debug": "Debug-Modus"
             },
             "data_description": {
@@ -382,6 +385,7 @@
               "output_safety": "Ausgangsprozentsatz, der angewendet wird, wenn der Sensor blockiert oder nicht verfügbar ist.",
               "invert_heater": "Aktivieren, wenn der Aktor ausgeschaltet werden muss, um zu heizen (z. B. inverses Relais).",
               "force_off_state": "Stellt sicher, dass der Aktor physisch ausgeschaltet wird, wenn der HVAC-Modus AUS ist.",
+              "overshoot_protection": "Umgeht die Mindesteinschaltdauer, wenn die Soll-Temperatur überschritten wird und der Steuerausgang Null ist.",
               "debug": "Debug-Modus aktivieren."
             }
           }

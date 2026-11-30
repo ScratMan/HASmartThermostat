@@ -161,6 +161,7 @@
               "output_safety": "Valeur de sécurité de sortie",
               "invert_heater": "Inverser la polarité de l'actionneur",
               "force_off_state": "Forcer l'extinction de l'actionneur quand le thermostat est à OFF",
+              "overshoot_protection": "Protection contre les dépassements (Overshoot)",
               "debug": "Mode débogage"
             },
             "data_description": {
@@ -170,6 +171,7 @@
               "output_safety": "Pourcentage de sortie appliqué si le capteur est bloqué/hors-ligne.",
               "invert_heater": "Activez si l'actionneur doit être éteint pour chauffer (ex: relais inversé).",
               "force_off_state": "S'assure que l'actionneur est physiquement éteint lorsque le mode HVAC est OFF.",
+              "overshoot_protection": "Ignore la durée minimale de marche si la température dépasse la consigne alors que la sortie de commande est nulle.",
               "debug": "Active le mode débogage."
             }
           }
@@ -373,6 +375,7 @@
               "output_safety": "Valeur de sécurité de sortie",
               "invert_heater": "Inverser la polarité de l'actionneur",
               "force_off_state": "Forcer l'extinction de l'actionneur quand le thermostat est à OFF",
+              "overshoot_protection": "Protection contre les dépassements (Overshoot)",
               "debug": "Mode débogage"
             },
             "data_description": {
@@ -382,6 +385,7 @@
               "output_safety": "Pourcentage de sortie appliqué si le capteur est bloqué/hors-ligne.",
               "invert_heater": "Activez si l'actionneur doit être éteint pour chauffer (ex: relais inversé).",
               "force_off_state": "S'assure que l'actionneur est physiquement éteint lorsque le mode HVAC est OFF.",
+              "overshoot_protection": "Ignore la durée minimale de marche si la température dépasse la consigne alors que la sortie de commande est nulle.",
               "debug": "Active le mode débogage."
             }
           }

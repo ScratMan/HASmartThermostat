@@ -96,6 +96,7 @@ All parameters are categorized below by functional area.
 | `min_off_cycle_duration_cool` | duration | `None` | Minimum OFF time for cooling switches. |
 | `min_cycle_duration_pid_off_cool` | duration | `None` | Minimum ON time when PID mode is OFF in cooling. |
 | `min_off_cycle_duration_pid_off_cool` | duration | `None` | Minimum OFF time when PID mode is OFF in cooling. |
+| `overshoot_protection` | boolean | `false` | Bypasses minimum ON cycle duration if room temperature exceeds setpoint while control output is zero. |
 
 ---
 
