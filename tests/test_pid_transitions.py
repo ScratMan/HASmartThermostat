@@ -12,7 +12,8 @@ def test_pid_setpoint_change_trapezoidal_and_unwinding():
     pid = PID(kp=50.0, ki=0.02, kd=0.0, ke=1.5, out_min=0.0, out_max=100.0)
 
     t0 = 10000.0
-    ext_temp = 15.0  # Setpoint 24°C -> E = 1.5 * (24 - 15) = +13.5
+    # Setpoint 24°C, Ext 15°C -> E = 1.5 * (24 - 15) = +13.5
+    ext_15_sp_24 = 13.5
 
     # 1. t0 (05:30): First sample at 23.8°C for a 24.0°C setpoint (Error = +0.2°C)
     out, updated = pid.calc(
@@ -20,11 +21,12 @@ def test_pid_setpoint_change_trapezoidal_and_unwinding():
         set_point=24.0,
         input_time=t0,
         last_input_time=None,
-        ext_temp=ext_temp,
+        external=ext_15_sp_24,
     )
     assert updated is True
     assert pid.integral == pytest.approx(0.0)
     assert pid.external == pytest.approx(13.5)
+    assert out == pytest.approx(10.0)
 
     # 2. t1 = t0 + 900s (05:45): New sensor report at 23.9°C (Error = +0.1°C)
     # Trapezoidal rule: average between +0.2 and +0.1 = +0.15°C over 900s
@@ -35,7 +37,7 @@ def test_pid_setpoint_change_trapezoidal_and_unwinding():
         set_point=24.0,
         input_time=t1,
         last_input_time=t0,
-        ext_temp=ext_temp,
+        external=ext_15_sp_24,
     )
     assert pid.integral == pytest.approx(2.7)
 
@@ -51,52 +53,56 @@ def test_pid_setpoint_change_trapezoidal_and_unwinding():
         set_point=24.0,
         input_time=t2,
         last_input_time=t1,
-        ext_temp=ext_temp,
+        external=ext_15_sp_24,
     )
     assert pid.integral == pytest.approx(68.8)
 
     # 4. t2 (06:00:00.001): CLOSING STEP 2 - Apply new setpoint at 21.0°C with dt = 0
     # Error flips to -2.9°C (21.0 - 23.9), but dt=0: the integral MUST NOT DROP!
-    # Total output (P + I + E) goes negative (-145 + 68.8 + 9.0 = -67.2), saturating low output at 0.
+    # Setpoint 21°C, Ext 15°C -> E = 1.5 * (21 - 15) = +9.0
+    # PID output is clamped to (out_min - E) = 0.0 - 9.0 = -9.0 so PID + E = 0.0 in climate
+    ext_15_sp_21 = 9.0
     out, updated = pid.calc(
         input_val=23.9,
         set_point=21.0,
         input_time=t2,
         last_input_time=t2,
-        ext_temp=ext_temp,
+        external=ext_15_sp_21,
     )
     assert pid.integral == pytest.approx(68.8)
     assert pid.derivative == pytest.approx(0.0)  # No derivative kick
     assert pid.external == pytest.approx(9.0)  # 1.5 * (21.0 - 15.0)
-    assert out < 0.0  # Raw output requests full stop (clamped to 0 downstream)
+    assert out == pytest.approx(-9.0)  # PID output clamped at out_min - E (-9.0)
 
     # 5. t3 = t2 + 900s (06:15): Next sensor report during cooldown (23.0°C)
-    # Anti-windup test (#326): even though previous output was saturated low (out <= 0),
-    # I (68.8) is > neutral_i (-9.0). The integral MUST unwind!
-    # Trapezoid between error at t2 (-2.9°C) and error at t3 (-2.0°C) -> average = -2.45°C
-    # dI = 0.02 * (-2.45) * 900 = -44.1 -> I drops from 68.8 to 24.7
+    # Total unclamped output = P (-100) + I (68.8) + E (9.0) = -22.2 <= 0.
+    # Output is saturated at 0% with error < 0 -> Anti-windup freezes integral at 68.8
     t3 = t2 + 900.0
     out, updated = pid.calc(
         input_val=23.0,
         set_point=21.0,
         input_time=t3,
         last_input_time=t2,
-        ext_temp=ext_temp,
+        external=ext_15_sp_21,
     )
-    assert pid.integral == pytest.approx(24.7)
+    assert pid.integral == pytest.approx(68.8)
+    assert out == pytest.approx(-9.0)
 
-    # 6. t4 = t3 + 1800s (06:45): Room stays warm at 22.5°C (Error = -1.5°C)
-    # Trapezoid between -2.0 and -1.5 = -1.75°C over 1800s -> dI = 0.02 * (-1.75) * 1800 = -63.0
-    # 24.7 - 63.0 = -38.3, but integral must clamp at i_min = out_min - external = -9.0
+    # 6. t4 = t3 + 1800s (06:45): Room cools further to 22.5°C (Error = -1.5°C)
+    # Total unclamped output before integral update = P (-75) + I (68.8) + E (9.0) = +2.8 > 0.
+    # System leaves saturation low -> Anti-windup unfreezes!
+    # Trapezoid between error at t3 (-2.0°C) and error at t4 (-1.5°C) -> avg = -1.75°C over 1800s
+    # dI = 0.02 * (-1.75) * 1800 = -63.0 -> I = 68.8 - 63.0 = 5.8
     t4 = t3 + 1800.0
     out, updated = pid.calc(
         input_val=22.5,
         set_point=21.0,
         input_time=t4,
         last_input_time=t3,
-        ext_temp=ext_temp,
+        external=ext_15_sp_21,
     )
-    assert pid.integral == pytest.approx(-9.0)
+    assert pid.integral == pytest.approx(5.8)
+    assert out == pytest.approx(-9.0)
 
 
 def test_trapezoidal_rule_sudden_heat_spike():
@@ -123,16 +129,22 @@ def test_clear_samples_preserve_or_reset_integral():
     t0 = 1000.0
 
     # 1. Establish an active heating state with accumulated integral
+    # Setpoint 20°C, Ext 10°C -> E = 0.5 * (20 - 10) = +5.0
+    ext_10_sp_20 = 5.0
     pid.calc(
         input_val=19.0,
         set_point=20.0,
         input_time=t0,
         last_input_time=None,
-        ext_temp=10.0,
+        external=ext_10_sp_20,
     )
     t1 = t0 + 500.0
     pid.calc(
-        input_val=19.0, set_point=20.0, input_time=t1, last_input_time=t0, ext_temp=10.0
+        input_val=19.0,
+        set_point=20.0,
+        input_time=t1,
+        last_input_time=t0,
+        external=ext_10_sp_20,
     )
 
     assert pid.integral == pytest.approx(10.0)  # 0.02 * 1.0 * 500
@@ -151,7 +163,7 @@ def test_clear_samples_preserve_or_reset_integral():
         set_point=20.0,
         input_time=t2,
         last_input_time=None,
-        ext_temp=10.0,
+        external=ext_10_sp_20,
     )
     assert pid.integral == pytest.approx(10.0)
     assert pid.derivative == pytest.approx(0.0)
@@ -160,7 +172,11 @@ def test_clear_samples_preserve_or_reset_integral():
     # dI = 0.02 * 1.75 * 100 = +3.5 -> I becomes 13.5
     t3 = t2 + 100.0
     pid.calc(
-        input_val=18.5, set_point=20.0, input_time=t3, last_input_time=t2, ext_temp=10.0
+        input_val=18.5,
+        set_point=20.0,
+        input_time=t3,
+        last_input_time=t2,
+        external=ext_10_sp_20,
     )
     assert pid.integral == pytest.approx(13.5)
 
