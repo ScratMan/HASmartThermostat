@@ -777,3 +777,54 @@ async def test_output_deadband(hass, output_deadband):
     await hass.async_block_till_done()
 
     assert last_number_value == 0.0
+
+
+@pytest.mark.parametrize("allow_negative_integral", [True, False])
+async def test_allow_negative_integral(hass, freezer, allow_negative_integral):
+    """Test that allow_negative_integral controls whether integral can accumulate negative values below out_min."""
+    hass.states.async_set("sensor.temperature", "22.0")
+    hass.states.async_set("sensor.outdoor_temperature", "0.0")
+
+    config = {
+        CLIMATE_DOMAIN: {
+            "platform": DOMAIN,
+            "name": "Integral Clamping Thermostat",
+            "heater": "switch.heater_switch",
+            "target_sensor": "sensor.temperature",
+            "outdoor_sensor": "sensor.outdoor_temperature",
+            "target_temp": 20.0,
+            "kp": 0.0,
+            "ki": 0.1,
+            "kd": 0.0,
+            "ke": 1.0,  # External compensation E = 1.0 * (20 - 0) = 20.0
+            "allow_negative_integral": allow_negative_integral,
+            "keep_alive": timedelta(seconds=60),
+            "sampling_period": timedelta(seconds=0),
+        }
+    }
+
+    assert await async_setup_component(hass, CLIMATE_DOMAIN, config)
+    await hass.async_block_till_done()
+
+    entity_id = "climate.integral_clamping_thermostat"
+
+    await hass.services.async_call(
+        CLIMATE_DOMAIN,
+        "set_hvac_mode",
+        {"entity_id": entity_id, "hvac_mode": HVACMode.HEAT},
+        blocking=True,
+    )
+
+    # Room temp 22.0°C exceeds target (20.0°C), error = -2.0°C
+    # Over 500s, negative integral seeks to accumulate ki * error * dt = 0.1 * (-2.0) * 500 = -100.0
+    freezer.tick(timedelta(seconds=500))
+    hass.states.async_set("sensor.temperature", "22.0001")
+    await hass.async_block_till_done()
+
+    state = hass.states.get(entity_id)
+    if allow_negative_integral:
+        # Clamped to out_min - E = 0.0 - 20.0 = -20.0
+        assert state.attributes["pid_i"] == -20.0
+    else:
+        # Clamped strictly to out_min = 0.0
+        assert state.attributes["pid_i"] == 0.0

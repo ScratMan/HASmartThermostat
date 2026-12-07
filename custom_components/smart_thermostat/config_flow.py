@@ -160,6 +160,10 @@ PID_SCHEMA = vol.Schema(
         vol.Optional(
             const.CONF_ERROR_DEADBAND, default=const.DEFAULT_ERROR_DEADBAND
         ): NUMBER_SELECTOR,
+        vol.Required(
+            const.CONF_ALLOW_NEGATIVE_INTEGRAL,
+            default=const.DEFAULT_ALLOW_NEGATIVE_INTEGRAL,
+        ): selector.BooleanSelector(),
         vol.Optional("autotune_options"): section(
             vol.Schema(
                 {

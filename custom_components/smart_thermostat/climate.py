@@ -260,6 +260,11 @@ def _build_parameters(hass: HomeAssistant, config: Mapping[str, Any]) -> dict[st
         "output_safety": _get_with_default(
             normalized, const.CONF_OUTPUT_SAFETY, const.DEFAULT_OUTPUT_SAFETY
         ),
+        "allow_negative_integral": _get_with_default(
+            normalized,
+            const.CONF_ALLOW_NEGATIVE_INTEGRAL,
+            const.DEFAULT_ALLOW_NEGATIVE_INTEGRAL,
+        ),
         "initial_hvac_mode": normalized.get(const.CONF_INITIAL_HVAC_MODE),
         "preset_sync_mode": _get_with_default(
             normalized, const.CONF_PRESET_SYNC_MODE, const.DEFAULT_PRESET_SYNC_MODE
@@ -521,6 +526,10 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
         vol.Optional(const.CONF_PWM_COOL): vol.All(
             cv.time_period, cv.positive_timedelta
         ),
+        vol.Optional(
+            const.CONF_ALLOW_NEGATIVE_INTEGRAL,
+            default=const.DEFAULT_ALLOW_NEGATIVE_INTEGRAL,
+        ): cv.boolean,
         vol.Optional(const.CONF_BOOST_PID_OFF, default=False): cv.boolean,
         vol.Optional(const.CONF_AUTOTUNE, default=const.DEFAULT_AUTOTUNE): cv.string,
         vol.Optional(const.CONF_NOISEBAND, default=const.DEFAULT_NOISEBAND): vol.Coerce(
@@ -598,6 +607,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
         self._output_deadband = float(kwargs["output_deadband"])
         self._error_deadband = float(kwargs["error_deadband"])
+        self._allow_negative_integral = kwargs["allow_negative_integral"]
 
         self._output_safety = kwargs["output_safety"]
         self._hvac_mode = kwargs.get("initial_hvac_mode")
@@ -812,6 +822,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 self._sampling_period.total_seconds(),
                 self._derivative_filter_seconds,
                 self._error_deadband,
+                self._allow_negative_integral,
             )
 
     @property
@@ -2291,7 +2302,6 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         if self._last_analog_state is None:
             self._last_analog_state = target_active
 
-
         # Check Output Deadband threshold for analog variations
         if (
             not state_transition
@@ -2483,6 +2493,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                         self._sampling_period.total_seconds(),
                         self._derivative_filter_seconds,
                         self._error_deadband,
+                        self._allow_negative_integral,
                     )
                     self._autotune = "none"
             self._pid_output = self._pid_autotune.output

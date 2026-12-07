@@ -22,6 +22,7 @@ class PID:
         sampling_period=0,
         derivative_filter=0,
         error_deadband=0.0,
+        allow_negative_integral: bool = True,
     ):
         """A proportional-integral-derivative controller.
         :param kp: Proportional coefficient.
@@ -78,6 +79,7 @@ class PID:
         self._sampling_period = sampling_period
         self._derivative_filter = derivative_filter
         self._error_deadband = float(error_deadband)
+        self._allow_negative_integral = allow_negative_integral
 
     @property
     def out_max(self):
@@ -236,8 +238,12 @@ class PID:
             self._integral += self._Ki * effective_error * self._dt
 
         # 5. Apply mode-dependent integral bounds (out_min - E <= I <= out_max - E)
-        i_min = self._out_min - self._external
-        i_max = self._out_max - self._external
+        if self._allow_negative_integral:
+            i_min = self.out_min - self._external
+            i_max = self.out_max - self._external
+        else:
+            i_min = self.out_min
+            i_max = self.out_max
 
         if i_min > i_max:
             i_min, i_max = i_max, i_min

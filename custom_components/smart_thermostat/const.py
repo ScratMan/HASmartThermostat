@@ -32,6 +32,7 @@ DEFAULT_KP = 100
 DEFAULT_KI = 0
 DEFAULT_KD = 0
 DEFAULT_KE = 0
+DEFAULT_ALLOW_NEGATIVE_INTEGRAL = True
 DEFAULT_AUTOTUNE = "none"
 DEFAULT_NOISEBAND = 0.5
 DEFAULT_OUTPUT_SAFETY = 5.0
@@ -85,6 +86,7 @@ CONF_OUTPUT_MIN = "output_min"
 CONF_OUTPUT_MAX = "output_max"
 CONF_OUT_CLAMP_LOW = "out_clamp_low"
 CONF_OUT_CLAMP_HIGH = "out_clamp_high"
+CONF_ALLOW_NEGATIVE_INTEGRAL = "allow_negative_integral"
 
 CONF_OUTPUT_MIN_COOL = "output_min_cool"
 CONF_OUTPUT_MAX_COOL = "output_max_cool"
