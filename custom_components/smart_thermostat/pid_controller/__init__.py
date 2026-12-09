@@ -252,8 +252,10 @@ class PID:
             self._integral = max(min(self._integral, i_max), i_min)
 
         # 6. Final PID Output
-        self._output = self._proportional + self._integral + self._derivative
-        self._output = max(i_min, min(self._output, i_max))
+        output = self._proportional + self._integral + self._derivative
+        out_min = self.out_min - self._external
+        out_max = self.out_max - self._external
+        self._output = max(out_min, min(output, out_max))
         self._last_error = self._error
         return self._output, True
 
