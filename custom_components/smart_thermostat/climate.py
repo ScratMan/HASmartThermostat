@@ -190,6 +190,8 @@ def _build_parameters(hass: HomeAssistant, config: Mapping[str, Any]) -> dict[st
         "target_temp": _get_with_default(
             normalized, const.CONF_TARGET_TEMP, const.DEFAULT_TARGET_TEMP
         ),
+        "precision": normalized.get(const.CONF_PRECISION),
+        "target_temp_step": normalized.get(const.CONF_TARGET_TEMP_STEP),
         "hot_tolerance": _get_with_default(
             normalized, const.CONF_HOT_TOLERANCE, const.DEFAULT_TOLERANCE
         ),
@@ -612,8 +614,8 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._output_safety = kwargs["output_safety"]
         self._hvac_mode = kwargs.get("initial_hvac_mode")
         self._saved_target_temp = kwargs.get("target_temp") or kwargs.get("away_temp")
-        self._temp_precision = kwargs.get("precision")
-        self._target_temperature_step = kwargs.get("target_temp_step")
+        self._temp_precision = float(kwargs.get("precision"))
+        self._target_temperature_step = float(kwargs.get("target_temp_step"))
         self._debug = kwargs["debug"]
 
         # Timers state tracking

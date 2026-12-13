@@ -43,11 +43,15 @@
             "name": "Erweiterte Optionen",
             "description": "Zusätzliche Einstellungen für das Thermostat.",
             "data": {
+              "precision": "Temperaturpräzision",
+              "target_temp_step": "Schrittweite des Sollwerts",
               "hot_tolerance": "Toleranz oben",
               "cold_tolerance": "Toleranz unten",
               "initial_hvac_mode": "Initialer HVAC-Modus"
             },
             "data_description": {
+              "precision": "Temperaturrundung und Anzeigeauflösung der Climate-Entität.",
+              "target_temp_step": "Schrittweite zur Anpassung des Sollwerts.",
               "hot_tolerance": "Hysteresse oberhalb des Sollwerts.",
               "cold_tolerance": "Hysterese unterhalb des Sollwerts.",
               "initial_hvac_mode": "Initialer Status des Thermostats."
@@ -261,11 +265,15 @@
             "name": "Erweiterte Optionen",
             "description": "Zusätzliche Einstellungen für das Thermostat.",
             "data": {
+              "precision": "Temperaturpräzision",
+              "target_temp_step": "Schrittweite des Sollwerts",
               "hot_tolerance": "Toleranz oben",
               "cold_tolerance": "Toleranz unten",
               "initial_hvac_mode": "Initialer HVAC-Modus"
             },
             "data_description": {
+              "precision": "Temperaturrundung und Anzeigeauflösung der Climate-Entität.",
+              "target_temp_step": "Schrittweite zur Anpassung des Sollwerts.",
               "hot_tolerance": "Hysteresse oberhalb des Sollwerts.",
               "cold_tolerance": "Hysterese unterhalb des Sollwerts.",
               "initial_hvac_mode": "Initialer Status des Thermostats."

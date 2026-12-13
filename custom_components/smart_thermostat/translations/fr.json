@@ -18,7 +18,7 @@
           "ac_mode": "Mode climatisation / refroidissement"
         },
         "data_description": {
-          "name": "Nom affiché pour l'entité climate dans Home Assistant.",
+          "name": "Nom affiché pour l'entité thermostat dans Home Assistant.",
           "heater": "Commutateur, vanne, lumière ou entité number contrôlant le chauffage (Obligatoire).",
           "target_sensor": "Capteur mesurant la température de la pièce (Obligatoire).",
           "cooler": "Actionneur optionnel utilisé en mode refroidissement.",
@@ -43,11 +43,15 @@
             "name": "Options avancées",
             "description": "Paramètres supplémentaires pour le thermostat.",
             "data": {
+              "precision": "Précision de la température",
+              "target_temp_step": "Pas de réglage de la température",
               "hot_tolerance": "Tolérance haute",
               "cold_tolerance": "Tolérance basse",
               "initial_hvac_mode": "Mode HVAC initial"
             },
             "data_description": {
+              "precision": "Arrondi de la température et résolution d'affichage de l'entité thermostat.",
+              "target_temp_step": "Incrément de réglage de la température cible.",
               "hot_tolerance": "Hystérésis au-dessus de la consigne.",
               "cold_tolerance": "Hystérésis en dessous de la consigne.",
               "initial_hvac_mode": "Etat initial du thermostat"
@@ -261,11 +265,15 @@
             "name": "Options avancées",
             "description": "Paramètres supplémentaires pour le thermostat.",
             "data": {
+              "precision": "Précision de la température",
+              "target_temp_step": "Pas de réglage de la température",
               "hot_tolerance": "Tolérance haute",
               "cold_tolerance": "Tolérance basse",
               "initial_hvac_mode": "Mode HVAC initial"
             },
             "data_description": {
+              "precision": "Arrondi de la température et résolution d'affichage de l'entité thermostat.",
+              "target_temp_step": "Incrément de réglage de la température cible.",
               "hot_tolerance": "Hystérésis au-dessus de la consigne.",
               "cold_tolerance": "Hystérésis en dessous de la consigne.",
               "initial_hvac_mode": "Etat initial du thermostat"

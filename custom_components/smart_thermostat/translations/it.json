@@ -43,11 +43,15 @@
             "name": "Opzioni avanzate",
             "description": "Parametri aggiuntivi per il termostato.",
             "data": {
+              "precision": "Precisione della temperatura",
+              "target_temp_step": "Incremento temperatura impostata",
               "hot_tolerance": "Tolleranza alta",
               "cold_tolerance": "Tolleranza bassa",
               "initial_hvac_mode": "Modalità HVAC iniziale"
             },
             "data_description": {
+              "precision": "Arrotondamento della temperatura e risoluzione di visualizzazione dell'entità climate.",
+              "target_temp_step": "Passo di regolazione della temperatura impostata.",
               "hot_tolerance": "Isteresi sopra il setpoint.",
               "cold_tolerance": "Isteresi sotto il setpoint.",
               "initial_hvac_mode": "Stato iniziale del termostato."
@@ -261,11 +265,15 @@
             "name": "Opzioni avanzate",
             "description": "Parametri aggiuntivi per il termostato.",
             "data": {
+              "precision": "Precisione della temperatura",
+              "target_temp_step": "Incremento temperatura impostata",
               "hot_tolerance": "Tolleranza alta",
               "cold_tolerance": "Tolleranza bassa",
               "initial_hvac_mode": "Modalità HVAC iniziale"
             },
             "data_description": {
+              "precision": "Arrotondamento della temperatura e risoluzione di visualizzazione dell'entità climate.",
+              "target_temp_step": "Passo di regolazione della temperatura impostata.",
               "hot_tolerance": "Isteresi sopra il setpoint.",
               "cold_tolerance": "Isteresi sotto il setpoint.",
               "initial_hvac_mode": "Stato iniziale del termostato."

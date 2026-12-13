@@ -43,11 +43,15 @@
             "name": "Advanced Options",
             "description": "Additional settings for the thermostat.",
             "data": {
+              "precision": "Temperature Precision",
+              "target_temp_step": "Target Temperature Step",
               "hot_tolerance": "Hot Tolerance",
               "cold_tolerance": "Cold Tolerance",
               "initial_hvac_mode": "Initial HVAC Mode"
             },
             "data_description": {
+              "precision": "Temperature rounding and display resolution for the climate entity",
+              "target_temp_step": "Target temperature adjustment step",
               "hot_tolerance": "Hysteresis above setpoint.",
               "cold_tolerance": "Hysteresis below setpoint.",
               "initial_hvac_mode": "Initial state of the thermostat."
@@ -261,11 +265,15 @@
             "name": "Advanced Options",
             "description": "Additional settings for the thermostat.",
             "data": {
+              "precision": "Temperature Precision",
+              "target_temp_step": "Target Temperature Step",
               "hot_tolerance": "Hot Tolerance",
               "cold_tolerance": "Cold Tolerance",
               "initial_hvac_mode": "Initial HVAC Mode"
             },
             "data_description": {
+              "precision": "Temperature rounding and display resolution for the climate entity",
+              "target_temp_step": "Target temperature adjustment step",
               "hot_tolerance": "Hysteresis above setpoint.",
               "cold_tolerance": "Hysteresis below setpoint.",
               "initial_hvac_mode": "Initial state of the thermostat."

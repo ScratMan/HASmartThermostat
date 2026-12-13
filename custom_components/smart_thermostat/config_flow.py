@@ -14,7 +14,13 @@ from homeassistant.components.number import DOMAIN as NUMBER_DOMAIN
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.valve import DOMAIN as VALVE_DOMAIN
-from homeassistant.const import CONF_NAME, DEGREE
+from homeassistant.const import (
+    CONF_NAME,
+    DEGREE,
+    PRECISION_HALVES,
+    PRECISION_TENTHS,
+    PRECISION_WHOLE,
+)
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 from homeassistant.helpers.schema_config_entry_flow import (
@@ -66,6 +72,16 @@ TEMPERATURE_SENSOR_SELECTOR = selector.EntitySelector(
         device_class=SensorDeviceClass.TEMPERATURE,
     )
 )
+STEP_SELECTOR = selector.SelectSelector(
+    selector.SelectSelectorConfig(
+        options=[
+            str(PRECISION_TENTHS),  # "0.1"
+            str(PRECISION_HALVES),  # "0.5"
+            str(PRECISION_WHOLE),  # "1.0"
+        ],
+        mode=selector.SelectSelectorMode.DROPDOWN,
+    )
+)
 CLAMP_SELECTOR = selector.TextSelector(
     selector.TextSelectorConfig(
         type=selector.TextSelectorType.TEXT,
@@ -97,6 +113,8 @@ TEMPERATURE_SCHEMA = vol.Schema(
         vol.Required("options"): section(
             vol.Schema(
                 {
+                    vol.Optional(const.CONF_PRECISION): STEP_SELECTOR,
+                    vol.Optional(const.CONF_TARGET_TEMP_STEP): STEP_SELECTOR,
                     vol.Required(
                         const.CONF_HOT_TOLERANCE, default=const.DEFAULT_TOLERANCE
                     ): TEMPERATURE_SELECTOR,
