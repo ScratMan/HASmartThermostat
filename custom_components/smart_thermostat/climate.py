@@ -614,8 +614,16 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._output_safety = kwargs["output_safety"]
         self._hvac_mode = kwargs.get("initial_hvac_mode")
         self._saved_target_temp = kwargs.get("target_temp") or kwargs.get("away_temp")
-        self._temp_precision = float(kwargs.get("precision"))
-        self._target_temperature_step = float(kwargs.get("target_temp_step"))
+        temp_precision = kwargs.get("precision")
+        self._temp_precision = (
+            float(temp_precision) if temp_precision is not None else None
+        )
+        target_temperature_step = kwargs.get("target_temp_step")
+        self._target_temperature_step = (
+            float(target_temperature_step)
+            if target_temperature_step is not None
+            else None
+        )
         self._debug = kwargs["debug"]
 
         # Timers state tracking
