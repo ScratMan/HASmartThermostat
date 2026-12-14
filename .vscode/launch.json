@@ -9,7 +9,8 @@
       "args": [
         "-c",
         "config",
-        "--debug"
+        "--debug",
+        "--skip-pip"
       ],
       "env": {
         "PYTHONPATH": "${workspaceFolder}/custom_components:${PYTHONPATH}"

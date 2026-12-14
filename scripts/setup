@@ -4,5 +4,51 @@ set -e
 
 cd "$(dirname "$0")/.."
 
+if [[ ! -d "$VIRTUAL_ENV" ]]; then
+    python3 -m venv "$VIRTUAL_ENV"
+fi
+
+python3 -m pip install --upgrade pip
 python3 -m pip install --requirement requirements.txt
 python3 -m pip install --requirement requirements_test.txt
+
+# Installer automatiquement toutes les dépendances de default_config sous contraintes HA
+uv pip install --python "$VIRTUAL_ENV/bin/python" rf-protocols infrared-protocols zlib-ng isal
+python3 - <<'EOF'
+import json
+import pathlib
+import subprocess
+import sys
+import homeassistant
+
+ha_dir = pathlib.Path(homeassistant.__file__).parent
+constraints = ha_dir / "package_constraints.txt"
+
+seen = set()
+reqs = []
+
+def collect(domain: str):
+    if domain in seen:
+        return
+    seen.add(domain)
+    manifest_path = ha_dir / "components" / domain / "manifest.json"
+    if not manifest_path.exists():
+        return
+    data = json.loads(manifest_path.read_text())
+    for req in data.get("requirements", []):
+        reqs.append(req)
+    for dep in data.get("dependencies", []) + data.get("after_dependencies", []):
+        collect(dep)
+
+collect("default_config")
+
+subprocess.run(
+    [
+        sys.executable, "-m", "uv", "pip", "install",
+        "--python", sys.executable,
+        "--constraint", str(constraints),
+        *sorted(set(reqs)),
+    ],
+    check=True,
+)
+EOF

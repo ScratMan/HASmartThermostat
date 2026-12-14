@@ -2,6 +2,10 @@
   "name": "ScratMan/HASmartThermostat",
   "image": "mcr.microsoft.com/vscode/devcontainers/python:3.14",
   "postCreateCommand": "scripts/setup",
+  "remoteEnv": {
+    "VIRTUAL_ENV": "/home/vscode/.local/ha-venv",
+    "PATH": "/home/vscode/.local/ha-venv/bin:${containerEnv:PATH}"
+  },
   "appPort": [
     "8123:8123"
   ],
@@ -21,6 +25,8 @@
         "ryanluker.vscode-coverage-gutters"
       ],
       "settings": {
+        "python.defaultInterpreterPath": "/home/vscode/.local/ha-venv/bin/python",
+        "python.terminal.activateEnvInCurrentTerminal": true,
         "files.eol": "\n",
         "editor.tabSize": 4,
         "python.analysis.autoSearchPaths": false,
