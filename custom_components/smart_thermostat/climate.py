@@ -39,7 +39,11 @@ from homeassistant.components.fan import ATTR_PERCENTAGE, FanEntityFeature
 from homeassistant.components.fan import DOMAIN as FAN_DOMAIN
 from homeassistant.components.fan import SERVICE_TURN_ON as SERVICE_TURN_FAN_ON
 from homeassistant.components.input_number import DOMAIN as INPUT_NUMBER_DOMAIN
-from homeassistant.components.light import ATTR_BRIGHTNESS_PCT, LightEntityFeature
+from homeassistant.components.light import (
+    ATTR_BRIGHTNESS_PCT,
+    ATTR_SUPPORTED_COLOR_MODES,
+    brightness_supported,
+)
 from homeassistant.components.light import DOMAIN as LIGHT_DOMAIN
 from homeassistant.components.light import SERVICE_TURN_ON as SERVICE_TURN_LIGHT_ON
 from homeassistant.components.number.const import ATTR_VALUE, SERVICE_SET_VALUE
@@ -2077,10 +2081,10 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             analog = bool(supported_features & ValveEntityFeature.SET_POSITION)
         elif domain == LIGHT_DOMAIN:
             state = self.hass.states.get(entity_id)
-            supported_features = (
-                state.attributes.get("supported_features", 0) if state else 0
+            color_modes = (
+                state.attributes.get(ATTR_SUPPORTED_COLOR_MODES) if state else None
             )
-            analog = bool(supported_features & LightEntityFeature.BRIGHTNESS)
+            analog = brightness_supported(color_modes)
         elif domain == FAN_DOMAIN:
             state = self.hass.states.get(entity_id)
             supported_features = (
