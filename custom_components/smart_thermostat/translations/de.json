@@ -95,7 +95,7 @@
         "data_description": {
           "ke": "Verstärkung angewendet auf die Differenz zwischen Soll- und Außentemperatur.",
           "error_deadband": "Totband um den Sollwert, in dem der Temperaturfehler als Null behandelt wird, um Oszillationen zu vermeiden.",
-          "pwm": "Volle Zykluszeit für die Pulsweitenmodulationsregelung (erforderlich, auf 0 setzen für analoge Aktoren wie Ventile, Thermostate...).",
+          "pwm": "Volle Zykluszeit für die Pulsweitenmodulationsregelung (erforderlich).",
           "keep_alive": "Sendet regelmäßig Steuerbefehle an den Aktor.",
           "derivative_filter": "Zeitkonstante (tau) für den EMA-Tiefpassfilter auf dem Differenzialanteil zur Glättung des Sensorrauschens (0 zum Deaktivieren).",
           "sampling_period": "Zeitintervall zwischen PID-Berechnungen. Nützlich zur Reduzierung der Rechenlast bei Sensoren mit hoher Aktualisierungsrate."
@@ -317,7 +317,7 @@
         "data_description": {
           "ke": "Verstärkung angewendet auf die Differenz zwischen Soll- und Außentemperatur.",
           "error_deadband": "Totband um den Sollwert, in dem der Temperaturfehler als Null behandelt wird, um Oszillationen zu vermeiden.",
-          "pwm": "Volle Zykluszeit für die Pulsweitenmodulationsregelung (erforderlich, auf 0 setzen für analoge Aktoren wie Ventile, Thermostate...).",
+          "pwm": "Volle Zykluszeit für die Pulsweitenmodulationsregelung (erforderlich).",
           "keep_alive": "Sendet regelmäßig Steuerbefehle an den Aktor.",
           "derivative_filter": "Zeitkonstante (tau) für den EMA-Tiefpassfilter auf dem Differenzialanteil zur Glättung des Sensorrauschens (0 zum Deaktivieren).",
           "sampling_period": "Zeitintervall zwischen PID-Berechnungen. Nützlich zur Reduzierung der Rechenlast bei Sensoren mit hoher Aktualisierungsrate."

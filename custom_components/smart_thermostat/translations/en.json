@@ -95,7 +95,7 @@
         "data_description": {
           "ke": "Gain applied to the difference between target and outdoor temperature.",
           "error_deadband": "Deadband around setpoint where temperature error is treated as zero to prevent hunting and PID oscillations.",
-          "pwm": "Full cycle time for pulse-width modulation regulation (required, set to 0 for analog actuators such as valves, thermostats...).",
+          "pwm": "Full cycle time for pulse-width modulation regulation (required).",
           "keep_alive": "Periodically re-sends command to the actuator.",
           "derivative_filter": "Time constant (tau) for the low-pass EMA filter applied to the derivative term to smooth sensor noise (set to 0 to disable).",
           "sampling_period": "Time interval between PID calculations. Useful to reduce computational load when using sensors with high update rates."
@@ -317,7 +317,7 @@
         "data_description": {
           "ke": "Gain applied to the difference between target and outdoor temperature.",
           "error_deadband": "Deadband around setpoint where temperature error is treated as zero to prevent hunting and PID oscillations.",
-          "pwm": "Full cycle time for pulse-width modulation regulation (required, set to 0 for analog actuators such as valves, thermostats...).",
+          "pwm": "Full cycle time for pulse-width modulation regulation (required).",
           "keep_alive": "Periodically re-sends command to the actuator.",
           "derivative_filter": "Time constant (tau) for the low-pass EMA filter applied to the derivative term to smooth sensor noise (set to 0 to disable).",
           "sampling_period": "Time interval between PID calculations. Useful to reduce computational load when using sensors with high update rates."
