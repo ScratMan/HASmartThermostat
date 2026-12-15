@@ -258,6 +258,10 @@ ADVANCED_SCHEMA = vol.Schema(
                         const.CONF_INVERT_HEATER, default=False
                     ): selector.BooleanSelector(),
                     vol.Required(
+                        const.CONF_FORCE_PWM_MODE,
+                        default=const.DEFAULT_FORCE_PWM_MODE,
+                    ): selector.BooleanSelector(),
+                    vol.Required(
                         const.CONF_FORCE_OFF_STATE, default=True
                     ): selector.BooleanSelector(),
                     vol.Required(

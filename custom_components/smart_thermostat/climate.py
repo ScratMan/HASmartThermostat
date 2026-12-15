@@ -211,6 +211,9 @@ def _build_parameters(hass: HomeAssistant, config: Mapping[str, Any]) -> dict[st
         "force_off_state": _get_with_default(
             normalized, const.CONF_FORCE_OFF_STATE, True
         ),
+        "force_pwm_mode": _get_with_default(
+            normalized, const.CONF_FORCE_PWM_MODE, const.DEFAULT_FORCE_PWM_MODE
+        ),
         # Durations with mandatory defaults
         "min_cycle_duration": _get_with_default(
             normalized,
@@ -421,6 +424,9 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend(
         vol.Optional(const.CONF_OUTDOOR_SENSOR): cv.entity_id,
         vol.Optional(const.CONF_AC_MODE): cv.boolean,
         vol.Optional(const.CONF_FORCE_OFF_STATE, default=True): cv.boolean,
+        vol.Optional(
+            const.CONF_FORCE_PWM_MODE, default=const.DEFAULT_FORCE_PWM_MODE
+        ): cv.boolean,
         vol.Optional(const.CONF_MAX_TEMP): vol.Coerce(float),
         vol.Optional(const.CONF_MIN_TEMP): vol.Coerce(float),
         vol.Optional(CONF_NAME, default=const.DEFAULT_NAME): cv.string,
@@ -604,6 +610,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
         self._ac_mode = kwargs["ac_mode"]
         self._force_off_state = kwargs["force_off_state"]
+        self._force_pwm_mode = kwargs["force_pwm_mode"]
 
         # Safe conversion of mandatory durational parameters
         self._keep_alive = kwargs["keep_alive"]
@@ -2004,9 +2011,22 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         if on_off_entities:
             expected = [STATE_ON, ValveState.OPEN, ValveState.OPENING]
             if self._heater_polarity_invert:
-                expected = [STATE_OFF, ValveState.OPEN, ValveState.OPENING]
+                expected = [STATE_OFF, ValveState.CLOSED, ValveState.CLOSING]
             for entity in on_off_entities:
-                if getattr(self.hass.states.get(entity), "state", None) in expected:
+                state_obj = self.hass.states.get(entity)
+                if state_obj is None or state_obj.state in (
+                    STATE_UNAVAILABLE,
+                    STATE_UNKNOWN,
+                ):
+                    continue
+                if split_entity_id(entity)[0] == CLIMATE_DOMAIN:
+                    is_on = state_obj.state not in (HVACMode.OFF, STATE_OFF)
+                    if self._heater_polarity_invert:
+                        is_on = not is_on
+                    if is_on:
+                        active = True
+                        break
+                elif state_obj.state in expected:
                     active = True
                     break
         if analog_entities:
@@ -2107,6 +2127,9 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
     def _is_entity_analog(self, entity_id: str) -> bool:
         """Check if the given entity supports analog control (e.g., set_position) or is digital (on/off)."""
+        if self._force_pwm_mode:
+            return False
+
         domain = split_entity_id(entity_id)[0]
         analog = False
         if domain == VALVE_DOMAIN:
@@ -2154,12 +2177,11 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
     def _device_service(self, entity_id: str, active: bool) -> tuple[str, str]:
         """Return the (domain, service) tuple turning the given entity ON or OFF."""
         domain = split_entity_id(entity_id)[0]
+        effective_active = not active if self._heater_polarity_invert else active
         if domain == VALVE_DOMAIN:
-            service = SERVICE_OPEN_VALVE if active else SERVICE_CLOSE_VALVE
-        elif self._heater_polarity_invert:
-            service = SERVICE_TURN_OFF if active else SERVICE_TURN_ON
+            service = SERVICE_OPEN_VALVE if effective_active else SERVICE_CLOSE_VALVE
         else:
-            service = SERVICE_TURN_ON if active else SERVICE_TURN_OFF
+            service = SERVICE_TURN_ON if effective_active else SERVICE_TURN_OFF
 
         # If domain (i.e GROUP domain) has no turn_on/turn_off service, then fallback to homeassistant domain
         if domain != VALVE_DOMAIN and not self.hass.services.has_service(

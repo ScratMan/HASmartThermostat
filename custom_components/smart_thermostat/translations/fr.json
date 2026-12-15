@@ -142,6 +142,7 @@
           "output_precision": "Précision de la sortie",
           "output_min": "Sortie minimale",
           "output_max": "Sortie maximale",
+          "output_deadband": "Seuil de variation d'actionneur",
           "out_clamp_low": "Clamp de sortie bas",
           "out_clamp_high": "Clamp de sortie haut",
           "min_cycle_duration": "Durée minimale de cycle",
@@ -151,6 +152,7 @@
           "output_precision": "Nombre de décimales pour la sortie.",
           "output_min": "Valeur minimale absolue de la sortie appliquée à l'actionneur.",
           "output_max": "Valeur maximale absolue de la sortie appliquée à l'actionneur.",
+          "output_deadband": "Variation minimale requise avant d'envoyer une nouvelle commande aux actionneurs analogiques afin de réduire l'usure.",
           "out_clamp_low": "Limite basse de sortie.",
           "out_clamp_high": "Limite haute de sortie.",
           "min_cycle_duration": "Durée minimale entre deux changements d'état de l'actionneur (ON et OFF si min_off_cycle_duration n'est pas spécifié).",
@@ -167,8 +169,8 @@
               "output_safety": "Valeur de sécurité de sortie",
               "invert_heater": "Inverser la polarité de l'actionneur",
               "force_off_state": "Forcer l'extinction de l'actionneur quand le thermostat est à OFF",
+              "force_pwm_mode": "Forcer le mode PWM (ON/OFF)",
               "overshoot_protection": "Protection contre les dépassements (Overshoot)",
-              "output_deadband": "Seuil de variation d'actionneur",
               "debug": "Mode débogage"
             },
             "data_description": {
@@ -178,8 +180,8 @@
               "output_safety": "Pourcentage de sortie appliqué si le capteur est bloqué/hors-ligne.",
               "invert_heater": "Activez si l'actionneur doit être éteint pour chauffer (ex: relais inversé).",
               "force_off_state": "S'assure que l'actionneur est physiquement éteint lorsque le mode HVAC est OFF.",
+              "force_pwm_mode": "Force les actionneurs analogiques (climate, lumières dimmables, vannes proportionnelles, ventilateurs) à être pilotés en mode binaire ON/OFF via PWM.",
               "overshoot_protection": "Ignore la durée minimale de marche si la température dépasse la consigne alors que la sortie de commande est nulle.",
-              "output_deadband": "Variation minimale requise avant d'envoyer une nouvelle commande aux actionneurs analogiques afin de réduire l'usure.",
               "debug": "Active le mode débogage."
             }
           }
@@ -364,6 +366,7 @@
           "output_precision": "Précision de la sortie",
           "output_min": "Sortie minimale",
           "output_max": "Sortie maximale",
+          "output_deadband": "Seuil de variation d'actionneur",
           "out_clamp_low": "Clamp de sortie bas",
           "out_clamp_high": "Clamp de sortie haut",
           "min_cycle_duration": "Durée minimale de cycle",
@@ -373,6 +376,7 @@
           "output_precision": "Nombre de décimales pour la sortie.",
           "output_min": "Valeur minimale absolue de la sortie appliquée à l'actionneur.",
           "output_max": "Valeur maximale absolue de la sortie appliquée à l'actionneur.",
+          "output_deadband": "Variation minimale requise avant d'envoyer une nouvelle commande aux actionneurs analogiques afin de réduire l'usure.",
           "out_clamp_low": "Limite basse de sortie.",
           "out_clamp_high": "Limite haute de sortie.",
           "min_cycle_duration": "Durée minimale entre deux changements d'état de l'actionneur (ON et OFF si min_off_cycle_duration n'est pas spécifié).",
@@ -389,8 +393,8 @@
               "output_safety": "Valeur de sécurité de sortie",
               "invert_heater": "Inverser la polarité de l'actionneur",
               "force_off_state": "Forcer l'extinction de l'actionneur quand le thermostat est à OFF",
+              "force_pwm_mode": "Forcer le mode PWM (ON/OFF)",
               "overshoot_protection": "Protection contre les dépassements (Overshoot)",
-              "output_deadband": "Seuil de variation d'actionneur",
               "debug": "Mode débogage"
             },
             "data_description": {
@@ -400,8 +404,8 @@
               "output_safety": "Pourcentage de sortie appliqué si le capteur est bloqué/hors-ligne.",
               "invert_heater": "Activez si l'actionneur doit être éteint pour chauffer (ex: relais inversé).",
               "force_off_state": "S'assure que l'actionneur est physiquement éteint lorsque le mode HVAC est OFF.",
+              "force_pwm_mode": "Force les actionneurs analogiques (climate, lumières dimmables, vannes proportionnelles, ventilateurs) à être pilotés en mode binaire ON/OFF via PWM.",
               "overshoot_protection": "Ignore la durée minimale de marche si la température dépasse la consigne alors que la sortie de commande est nulle.",
-              "output_deadband": "Variation minimale requise avant d'envoyer une nouvelle commande aux actionneurs analogiques afin de réduire l'usure.",
               "debug": "Active le mode débogage."
             }
           }

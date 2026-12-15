@@ -142,6 +142,7 @@
           "output_precision": "Ausgangspräzision",
           "output_min": "Minimaler Ausgang",
           "output_max": "Maximaler Ausgang",
+          "output_deadband": "Aktor-Ausgangstotband",
           "out_clamp_low": "Ausgangsklemme niedrig",
           "out_clamp_high": "Ausgangsklemme hoch",
           "min_cycle_duration": "Mindestzyklusdauer",
@@ -151,6 +152,7 @@
           "output_precision": "Anzahl der Nachkommastellen für den Ausgang.",
           "output_min": "Absoluter Mindestwert des Ausgangs für den Aktor.",
           "output_max": "Absoluter Maximalwert des Ausgangs für den Aktor.",
+          "output_deadband": "Mindeständerung, die erforderlich ist, bevor ein neuer Befehl an analoge Aktoren gesendet wird, um den Verschleiß zu reduzieren.",
           "out_clamp_low": "Untere Ausgangsgrenze.",
           "out_clamp_high": "Obere Ausgangsgrenze.",
           "min_cycle_duration": "Mindestdauer zwischen zwei Statusänderungen des Aktors (ON und OFF, wenn min_off_cycle_duration nicht angegeben ist).",
@@ -167,8 +169,8 @@
               "output_safety": "Sicherheitsausgangswert",
               "invert_heater": "Aktorpolarität umkehren",
               "force_off_state": "Aktor erzwingen auszuschalten, wenn Thermostat AUS ist",
+              "force_pwm_mode": "PWM-Modus (ON/OFF) erzwingen",
               "overshoot_protection": "Überschreitungsschutz",
-              "output_deadband": "Aktor-Ausgangstotband",
               "debug": "Debug-Modus"
             },
             "data_description": {
@@ -178,8 +180,8 @@
               "output_safety": "Ausgangsprozentsatz, der angewendet wird, wenn der Sensor blockiert oder nicht verfügbar ist.",
               "invert_heater": "Aktivieren, wenn der Aktor ausgeschaltet werden muss, um zu heizen (z. B. inverses Relais).",
               "force_off_state": "Stellt sicher, dass der Aktor physisch ausgeschaltet wird, wenn der HVAC-Modus AUS ist.",
+              "force_pwm_mode": "Erzwingt die binäre ON/OFF-Steuerung per PWM für analoge Aktoren (Climate, dimmbare Lichter, Proportionalventile, Lüfter).",
               "overshoot_protection": "Umgeht die Mindesteinschaltdauer, wenn die Soll-Temperatur überschritten wird und der Steuerausgang Null ist.",
-              "output_deadband": "Mindeständerung, die erforderlich ist, bevor ein neuer Befehl an analoge Aktoren gesendet wird, um den Verschleiß zu reduzieren.",
               "debug": "Debug-Modus aktivieren."
             }
           }
@@ -364,6 +366,7 @@
           "output_precision": "Ausgangspräzision",
           "output_min": "Minimaler Ausgang",
           "output_max": "Maximaler Ausgang",
+          "output_deadband": "Aktor-Ausgangstotband",
           "out_clamp_low": "Ausgangsklemme niedrig",
           "out_clamp_high": "Ausgangsklemme hoch",
           "min_cycle_duration": "Mindestzyklusdauer",
@@ -373,6 +376,7 @@
           "output_precision": "Anzahl der Nachkommastellen für den Ausgang.",
           "output_min": "Absoluter Mindestwert des Ausgangs für den Aktor.",
           "output_max": "Absoluter Maximalwert des Ausgangs für den Aktor.",
+          "output_deadband": "Mindeständerung, die erforderlich ist, bevor ein neuer Befehl an analoge Aktoren gesendet wird, um den Verschleiß zu reduzieren.",
           "out_clamp_low": "Untere Ausgangsgrenze.",
           "out_clamp_high": "Obere Ausgangsgrenze.",
           "min_cycle_duration": "Mindestdauer zwischen zwei Statusänderungen des Aktors (ON und OFF, wenn min_off_cycle_duration nicht angegeben ist).",
@@ -389,8 +393,8 @@
               "output_safety": "Sicherheitsausgangswert",
               "invert_heater": "Aktorpolarität umkehren",
               "force_off_state": "Aktor erzwingen auszuschalten, wenn Thermostat AUS ist",
+              "force_pwm_mode": "PWM-Modus (ON/OFF) erzwingen",
               "overshoot_protection": "Überschreitungsschutz",
-              "output_deadband": "Aktor-Ausgangstotband",
               "debug": "Debug-Modus"
             },
             "data_description": {
@@ -400,8 +404,8 @@
               "output_safety": "Ausgangsprozentsatz, der angewendet wird, wenn der Sensor blockiert oder nicht verfügbar ist.",
               "invert_heater": "Aktivieren, wenn der Aktor ausgeschaltet werden muss, um zu heizen (z. B. inverses Relais).",
               "force_off_state": "Stellt sicher, dass der Aktor physisch ausgeschaltet wird, wenn der HVAC-Modus AUS ist.",
+              "force_pwm_mode": "Erzwingt die binäre ON/OFF-Steuerung per PWM für analoge Aktoren (Climate, dimmbare Lichter, Proportionalventile, Lüfter).",
               "overshoot_protection": "Umgeht die Mindesteinschaltdauer, wenn die Soll-Temperatur überschritten wird und der Steuerausgang Null ist.",
-              "output_deadband": "Mindeständerung, die erforderlich ist, bevor ein neuer Befehl an analoge Aktoren gesendet wird, um den Verschleiß zu reduzieren.",
               "debug": "Debug-Modus aktivieren."
             }
           }

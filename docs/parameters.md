@@ -19,6 +19,7 @@ All parameters are categorized below by functional area.
 | `outdoor_sensor` | string | `None` | Entity ID for outdoor temperature sensor (used with `ke` / `ke_cool`). |
 | `ac_mode` | boolean | `false` | Treats the heater entity as a cooling device (when `cooler` is omitted). |
 | `force_off_state` | boolean | `true` | Forces actuator entities OFF when thermostat mode is set to `OFF`. |
+| `force_pwm_mode` | boolean | `false` | Forces analog-capable actuators (`climate`, dimmable `light`, proportional `valve`, `fan`) to operate in binary ON/OFF PWM mode instead of proportional analog control. Warning: don't use with `pwm` set to 0 or PWM won't work. |
 | `initial_hvac_mode` | string | `None` | Forces operation mode on HA startup (`HEAT`, `COOL`, `OFF`). Restores previous mode if omitted. |
 
 ---

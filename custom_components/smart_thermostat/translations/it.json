@@ -142,6 +142,7 @@
           "output_precision": "Precisione di uscita",
           "output_min": "Uscita minima",
           "output_max": "Uscita massima",
+          "output_deadband": "Soglia di variazione attuatore",
           "out_clamp_low": "Clamp di uscita basso",
           "out_clamp_high": "Clamp di uscita alto",
           "min_cycle_duration": "Durata minima ciclo",
@@ -151,6 +152,7 @@
           "output_precision": "Numero di decimali per l'uscita.",
           "output_min": "Valore minimo assoluto dell'uscita applicato all'attuatore.",
           "output_max": "Valore massimo assoluto dell'uscita applicato all'attuatore.",
+          "output_deadband": "Variazione minima richiesta prima di inviare un nuovo comando agli attuatori analogici per ridurre l'usura meccanica.",
           "out_clamp_low": "Limite inferiore di uscita.",
           "out_clamp_high": "Limite superiore di uscita.",
           "min_cycle_duration": "Durata minima tra due cambi di stato dell'attuatore (ON e OFF se min_off_cycle_duration non è specificato).",
@@ -167,8 +169,8 @@
               "output_safety": "Valore di sicurezza di uscita",
               "invert_heater": "Inverti polarità attuatore",
               "force_off_state": "Forza lo spegnimento dell'attuatore quando il termostato è OFF",
+              "force_pwm_mode": "Forza modalità PWM (ON/OFF)",
               "overshoot_protection": "Protezione dal superamento (Overshoot)",
-              "output_deadband": "Soglia di variazione attuatore",
               "debug": "Modalità debug"
             },
             "data_description": {
@@ -178,8 +180,8 @@
               "output_safety": "Percentuale di uscita applicata quando il sensore è bloccato o non disponibile.",
               "invert_heater": "Attiva se l'attuatore deve essere spento per riscaldare (es. relè invertito).",
               "force_off_state": "Garantisce che l'attuatore sia spento quando la modalità HVAC è OFF.",
+              "force_pwm_mode": "Forza gli attuatori analogici (climate, luci dimmerabili, valvole proporzionali, ventilatori) a essere controllati come dispositivi binari ON/OFF tramite PWM.",
               "overshoot_protection": "Bypassa la durata minima di accensione se la temperatura supera il setpoint mentre l'uscita di controllo è zero.",
-              "output_deadband": "Variazione minima richiesta prima di inviare un nuovo comando agli attuatori analogici per ridurre l'usura meccanica.",
               "debug": "Attiva la modalità di debug."
             }
           }
@@ -364,6 +366,7 @@
           "output_precision": "Precisione di uscita",
           "output_min": "Uscita minima",
           "output_max": "Uscita massima",
+          "output_deadband": "Soglia di variazione attuatore",
           "out_clamp_low": "Clamp di uscita basso",
           "out_clamp_high": "Clamp di uscita alto",
           "min_cycle_duration": "Durata minima ciclo",
@@ -373,6 +376,7 @@
           "output_precision": "Numero di decimali per l'uscita.",
           "output_min": "Valore minimo assoluto dell'uscita applicato all'attuatore.",
           "output_max": "Valore massimo assoluto dell'uscita applicato all'attuatore.",
+          "output_deadband": "Variazione minima richiesta prima di inviare un nuovo comando agli attuatori analogici per ridurre l'usura meccanica.",
           "out_clamp_low": "Limite inferiore di uscita.",
           "out_clamp_high": "Limite superiore di uscita.",
           "min_cycle_duration": "Durata minima tra due cambi di stato dell'attuatore (ON e OFF se min_off_cycle_duration non è specificato).",
@@ -389,8 +393,8 @@
               "output_safety": "Valore di sicurezza di uscita",
               "invert_heater": "Inverti polarità attuatore",
               "force_off_state": "Forza lo spegnimento dell'attuatore quando il termostato è OFF",
+              "force_pwm_mode": "Forza modalità PWM (ON/OFF)",
               "overshoot_protection": "Protezione dal superamento (Overshoot)",
-              "output_deadband": "Soglia di variazione attuatore",
               "debug": "Modalità debug"
             },
             "data_description": {
@@ -400,8 +404,8 @@
               "output_safety": "Percentuale di uscita applicata quando il sensore è bloccato o non disponibile.",
               "invert_heater": "Attiva se l'attuatore deve essere spento per riscaldare (es. relè invertito).",
               "force_off_state": "Garantisce che l'attuatore sia spento quando la modalità HVAC è OFF.",
+              "force_pwm_mode": "Forza gli attuatori analogici (climate, luci dimmerabili, valvole proporzionali, ventilatori) a essere controllati come dispositivi binari ON/OFF tramite PWM.",
               "overshoot_protection": "Bypassa la durata minima di accensione se la temperatura supera il setpoint mentre l'uscita di controllo è zero.",
-              "output_deadband": "Variazione minima richiesta prima di inviare un nuovo comando agli attuatori analogici per ridurre l'usura meccanica.",
               "debug": "Attiva la modalità di debug."
             }
           }
