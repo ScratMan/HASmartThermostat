@@ -14,6 +14,9 @@ import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
 from homeassistant.components.climate import (
     ATTR_HVAC_MODE,
+    ATTR_HVAC_MODES,
+    ATTR_MAX_TEMP,
+    ATTR_MIN_TEMP,
     ATTR_PRESET_MODE,
     ATTR_TARGET_TEMP_STEP,
     PLATFORM_SCHEMA,
@@ -73,6 +76,7 @@ from homeassistant.const import (
     STATE_ON,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    UnitOfTemperature,
 )
 from homeassistant.core import (
     CoreState,
@@ -2019,9 +2023,41 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 entity_domain = split_entity_id(entity)[0]
 
                 if entity_domain == CLIMATE_DOMAIN:
-                    if state != HVACMode.OFF:
-                        active = True
-                        break
+                    attrs = state_obj.attributes
+                    hvac_modes = attrs.get(ATTR_HVAC_MODES, [])
+                    if HVACMode.OFF in hvac_modes:
+                        if state != HVACMode.OFF:
+                            active = True
+                            break
+                    else:
+                        # Heat/cool-only climate entity without HVACMode.OFF:
+                        # consider it inactive once its target temperature is at its off fallback.
+                        hvac_action = attrs.get("hvac_action")
+                        if hvac_action in (HVACAction.HEATING, HVACAction.COOLING):
+                            active = True
+                            break
+                        current_target = attrs.get(ATTR_TEMPERATURE)
+                        device_min_temp = attrs.get(ATTR_MIN_TEMP)
+                        device_max_temp = attrs.get(ATTR_MAX_TEMP)
+                        if current_target is not None:
+                            if (
+                                self._ac_mode
+                                and not self._heater_entity_id
+                                and device_max_temp is not None
+                            ):
+                                off_target = float(device_max_temp)
+                                if float(current_target) < off_target:
+                                    active = True
+                                    break
+                            elif device_min_temp is not None:
+                                off_target = max(
+                                    self._output_min, float(device_min_temp)
+                                )
+                                if device_max_temp is not None:
+                                    off_target = min(off_target, float(device_max_temp))
+                                if float(current_target) > off_target:
+                                    active = True
+                                    break
                     continue
 
                 # Try numeric conversion (e.g. position %, brightness, input_number value)
@@ -2137,6 +2173,8 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         """Return True when the device stayed long enough in its current state."""
         if self._last_switch_cycle_time is None:
             return True
+        if not active and self._hvac_mode == HVACMode.OFF:
+            return True
         duration = self.min_off_cycle_duration if active else self.min_on_cycle_duration
         # Check if overshooting target while control output is 0
         is_overshooting = (
@@ -2169,6 +2207,8 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
     def _min_analog_cycle_allows(self, active: bool) -> bool:
         """Return True when the analog device stayed long enough in its current active/inactive state."""
         if self._last_analog_cycle_time is None:
+            return True
+        if not active and self._hvac_mode == HVACMode.OFF:
             return True
         duration = self.min_off_cycle_duration if active else self.min_on_cycle_duration
 
@@ -2376,40 +2416,95 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             elif entity_domain == CLIMATE_DOMAIN:
                 state_obj = self.hass.states.get(entity_id)
                 state = state_obj.state if state_obj else None
-                if self.hvac_mode != state:
-                    data = {
-                        ATTR_ENTITY_ID: entity_id,
-                        ATTR_HVAC_MODE: self.hvac_mode,
-                    }
-                    await self.hass.services.async_call(
-                        CLIMATE_DOMAIN, SERVICE_SET_HVAC_MODE, data
-                    )
-                if self.hvac_mode != HVACMode.OFF:
-                    target_step = (
-                        state_obj.attributes.get(ATTR_TARGET_TEMP_STEP, 0.5)
-                        if state_obj
-                        else 0.5
-                    )
-                    if not target_step or target_step <= 0:
-                        target_temp = round(value, 2)
+                attrs = state_obj.attributes if state_obj else {}
+                hvac_modes = attrs.get(ATTR_HVAC_MODES, [])
+                device_min_temp = attrs.get(ATTR_MIN_TEMP)
+                device_max_temp = attrs.get(ATTR_MAX_TEMP)
+
+                if self.hvac_mode == HVACMode.OFF:
+                    if HVACMode.OFF in hvac_modes:
+                        if state != HVACMode.OFF:
+                            await self.hass.services.async_call(
+                                CLIMATE_DOMAIN,
+                                SERVICE_SET_HVAC_MODE,
+                                {
+                                    ATTR_ENTITY_ID: entity_id,
+                                    ATTR_HVAC_MODE: HVACMode.OFF,
+                                },
+                            )
                     else:
-                        target_temp = round(round(value / target_step) * target_step, 2)
-                    current_target = (
-                        state_obj.attributes.get(ATTR_TEMPERATURE)
-                        if state_obj
-                        else None
+                        fallback_temp = None
+                        if (
+                            self._ac_mode
+                            and not self._heater_entity_id
+                            and device_max_temp is not None
+                        ):
+                            fallback_temp = float(device_max_temp)
+                        elif device_min_temp is not None:
+                            fallback_temp = max(
+                                self._output_min, float(device_min_temp)
+                            )
+                            if device_max_temp is not None:
+                                fallback_temp = min(
+                                    fallback_temp, float(device_max_temp)
+                                )
+                        current_target = attrs.get(ATTR_TEMPERATURE)
+                        if (
+                            fallback_temp is not None
+                            and current_target != fallback_temp
+                        ):
+                            await self.hass.services.async_call(
+                                CLIMATE_DOMAIN,
+                                SERVICE_SET_TEMPERATURE,
+                                {
+                                    ATTR_ENTITY_ID: entity_id,
+                                    ATTR_TEMPERATURE: fallback_temp,
+                                },
+                            )
+                else:
+                    if self.hvac_mode != state and self.hvac_mode in hvac_modes:
+                        await self.hass.services.async_call(
+                            CLIMATE_DOMAIN,
+                            SERVICE_SET_HVAC_MODE,
+                            {
+                                ATTR_ENTITY_ID: entity_id,
+                                ATTR_HVAC_MODE: self.hvac_mode,
+                            },
+                        )
+
+                    clamped_value = value
+                    if device_min_temp is not None:
+                        clamped_value = max(clamped_value, float(device_min_temp))
+                    if device_max_temp is not None:
+                        clamped_value = min(clamped_value, float(device_max_temp))
+
+                    default_step = (
+                        PRECISION_WHOLE
+                        if self.hass.config.units.temperature_unit
+                        == UnitOfTemperature.FAHRENHEIT
+                        else PRECISION_HALVES
                     )
 
-                    if current_target is None or abs(value - current_target) >= (
-                        target_step - 1e-4
-                    ):
+                    raw_step = attrs.get(ATTR_TARGET_TEMP_STEP)
+                    target_step = (
+                        float(raw_step) if raw_step and raw_step > 0 else default_step
+                    )
+                    target_temp = round(
+                        round(clamped_value / target_step) * target_step, 2
+                    )
+                    current_target = attrs.get(ATTR_TEMPERATURE)
+
+                    if current_target is None or abs(
+                        clamped_value - current_target
+                    ) >= (target_step - 1e-4):
                         if target_temp != current_target:
-                            data = {
-                                ATTR_ENTITY_ID: entity_id,
-                                ATTR_TEMPERATURE: target_temp,
-                            }
                             await self.hass.services.async_call(
-                                CLIMATE_DOMAIN, SERVICE_SET_TEMPERATURE, data
+                                CLIMATE_DOMAIN,
+                                SERVICE_SET_TEMPERATURE,
+                                {
+                                    ATTR_ENTITY_ID: entity_id,
+                                    ATTR_TEMPERATURE: target_temp,
+                                },
                             )
             else:
                 data = {
