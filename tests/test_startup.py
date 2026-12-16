@@ -280,3 +280,43 @@ async def test_startup_restoration_of_last_switch_cycle_time(hass):
     climate_state = hass.states.get("climate.boiler_thermostat")
     assert climate_state is not None
     assert climate_state.attributes.get("last_switch_cycle_time") == past_iso_str
+
+
+async def test_restored_negative_integral_survives_missing_outdoor_reading(hass):
+    """A restored negative integral must not be clamped while the outdoor value is unknown."""
+    async_mock_service(hass, "switch", "turn_on")
+    async_mock_service(hass, "switch", "turn_off")
+    mock_restore_cache(
+        hass,
+        (
+            State(
+                "climate.test_thermostat",
+                HVACMode.HEAT,
+                attributes={ATTR_TEMPERATURE: 21.0, "pid_i": -5.0},
+            ),
+        ),
+    )
+    hass.states.async_set("sensor.temperature", "21.0")
+    hass.states.async_set("sensor.outdoor_temperature", "unavailable")
+    hass.states.async_set("switch.heater_switch", "off")
+    config = _config()
+    config[CLIMATE_DOMAIN]["sampling_period"] = timedelta(seconds=0)
+    config[CLIMATE_DOMAIN]["kp"] = 10.0
+    config[CLIMATE_DOMAIN]["ki"] = 0.001
+
+    assert await async_setup_component(hass, CLIMATE_DOMAIN, config)
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.temperature", "21.0", {"updated": 1})
+    await hass.async_block_till_done()
+
+    assert _entity(hass)._ext_temp is None
+    assert hass.states.get("climate.test_thermostat").attributes["pid_i"] == -5.0
+
+    hass.states.async_set("sensor.outdoor_temperature", "10.0")
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.temperature", "21.0", {"updated": 2})
+    await hass.async_block_till_done()
+
+    state = hass.states.get("climate.test_thermostat")
+    assert state.attributes["pid_i"] == -5.0
+    assert state.attributes["control_output"] == 2.7
