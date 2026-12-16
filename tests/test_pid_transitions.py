@@ -183,3 +183,23 @@ def test_clear_samples_preserve_or_reset_integral():
     # 4. Full reset (e.g., switching from HEAT to COOL): clear_integral=True
     pid.clear_samples(clear_integral=True)
     assert pid.integral == pytest.approx(0.0)
+
+
+def test_negative_integral_is_kept_while_external_is_unknown():
+    """Without a known E the bound out_min - E cannot be evaluated, so I is not clamped to 0."""
+    pid = PID(kp=10.0, ki=0.001, kd=0.0, ke=1.5, out_min=0.0, out_max=100.0)
+    pid.integral = -12.0
+
+    pid.calc(input_val=20.0, set_point=20.0, input_time=10000.0, external=None)
+
+    assert pid.integral == pytest.approx(-12.0)
+
+    pid.calc(
+        input_val=20.0,
+        set_point=20.0,
+        input_time=10900.0,
+        last_input_time=10000.0,
+        external=8.0,
+    )
+
+    assert pid.integral == pytest.approx(-8.0)
