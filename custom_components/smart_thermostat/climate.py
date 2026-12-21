@@ -2460,6 +2460,11 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             await self._async_control_heating(calc_pid=True)
         self.async_write_ha_state()
 
+    @property
+    def _outdoor_reading_missing(self) -> bool:
+        """Return True when an outdoor sensor is configured but has no value yet."""
+        return self._ext_sensor_entity_id is not None and self._ext_temp is None
+
     async def calc_pid(self, time_func: object = None):
         """calculate control output and handle autotune"""
         if (
@@ -2516,6 +2521,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
             if self.pid_mode == "off":
                 return
             update = False
+            external = None if self._outdoor_reading_missing else self._e
             if self._previous_temp_time is None:
                 self._previous_temp_time = time.time()
             if self._cur_temp_time is None:
@@ -2533,7 +2539,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     self._target_temp,
                     now,
                     last,
-                    external=self._e,
+                    external=external,
                 )
             else:
                 self._pid_output, update = self._pid_controller.calc(
@@ -2541,7 +2547,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     self._target_temp,
                     self._cur_temp_time,
                     self._previous_temp_time,
-                    external=self._e,
+                    external=external,
                 )
             self._p = round(self._pid_controller.proportional, self._output_precision)
             self._i = round(self._pid_controller.integral, self._output_precision)
