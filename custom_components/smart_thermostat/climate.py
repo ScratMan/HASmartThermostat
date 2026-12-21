@@ -984,6 +984,14 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     self._async_output_clamp_changed,
                 )
             )
+
+        # Determine if entity is configured via YAML or UI (ConfigEntry)
+        is_yaml_config = (
+            not hasattr(self, "registry_entry")
+            or self.registry_entry is None
+            or self.registry_entry.config_entry_id is None
+        )
+
         # Check If we have an old state
         old_state = await self.async_get_last_state()
         if old_state is not None:
@@ -1003,22 +1011,24 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 self._target_temp = float(
                     old_state.attributes.get(ATTR_TEMPERATURE, 20)
                 )
-            for preset_mode in [
-                "away_temp",
-                "eco_temp",
-                "boost_temp",
-                "comfort_temp",
-                "home_temp",
-                "sleep_temp",
-                "activity_temp",
-            ]:
-                if old_state.attributes.get(preset_mode) is not None:
-                    setattr(
-                        self,
-                        f"_{preset_mode}",
-                        float(old_state.attributes.get(preset_mode, 0)),
-                    )
-                    self._support_flags |= ClimateEntityFeature.PRESET_MODE
+
+            if is_yaml_config:
+                for preset_mode in [
+                    "away_temp",
+                    "eco_temp",
+                    "boost_temp",
+                    "comfort_temp",
+                    "home_temp",
+                    "sleep_temp",
+                    "activity_temp",
+                ]:
+                    if old_state.attributes.get(preset_mode) is not None:
+                        setattr(
+                            self,
+                            f"_{preset_mode}",
+                            float(old_state.attributes.get(preset_mode, 0)),
+                        )
+                        self._support_flags |= ClimateEntityFeature.PRESET_MODE
 
             if old_state.attributes.get(ATTR_PRESET_MODE) is not None:
                 self._attr_preset_mode = old_state.attributes.get(ATTR_PRESET_MODE)
@@ -1043,12 +1053,6 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     in [HVACMode.HEAT, HVACMode.COOL, HVACMode.HEAT_COOL, HVACMode.OFF]
                     else HVACMode.OFF
                 )
-            # Determine if entity is configured via YAML or UI (ConfigEntry)
-            is_yaml_config = (
-                not hasattr(self, "registry_entry")
-                or self.registry_entry is None
-                or self.registry_entry.config_entry_id is None
-            )
 
             if is_yaml_config and self._pid_controller is not None:
                 # Climate is configured via YAML, restore PID gains and mode from previous state
@@ -1671,7 +1675,8 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                 setattr(self, f"_{param}", float(kwargs[param]))
 
         # Apply the new PID parameters to the controller
-        self._pid_controller.set_pid_param(self.kp, self.ki, self.kd, self.ke)
+        if self._pid_controller is not None:
+            self._pid_controller.set_pid_param(self.kp, self.ki, self.kd, self.ke)
 
         # Save new PID parameters to the config entry if available
         config_entry_id = (
@@ -1700,6 +1705,7 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     ):
                         new_options[param] = getattr(self, f"_{param}")
 
+                # Update the config entry with the new PID parameters
                 self.hass.config_entries.async_update_entry(
                     config_entry, options=new_options
                 )
@@ -1720,13 +1726,36 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
 
     async def async_set_preset_temp(self, **kwargs):
         """Set the presets modes temperatures."""
+        # Save new preset temperatures to the config entry if available
+        config_entry_id = (
+            getattr(self.registry_entry, "config_entry_id", None)
+            if hasattr(self, "registry_entry") and self.registry_entry is not None
+            else None
+        )
+        config_entry = None
+        new_options = {}
+        if config_entry_id:
+            config_entry = self.hass.config_entries.async_get_entry(config_entry_id)
+            new_options = dict(config_entry.options) if config_entry else {}
+
         for preset_name, preset_temp in kwargs.items():
+            if "disable" in preset_name and not preset_temp:
+                continue
             value = (
                 None
-                if "disable" in preset_name and preset_temp
+                if "disable" in preset_name
                 else (max(min(float(preset_temp), self.max_temp), self.min_temp))
             )
             setattr(self, f"_{preset_name.replace('_disable', '')}", value)
+            if config_entry:
+                new_options[preset_name.replace("_disable", "")] = value
+
+        if config_entry:
+            # Update the config entry with the new preset temperatures
+            self.hass.config_entries.async_update_entry(
+                config_entry, options=new_options
+            )
+
         if self.presets:
             self._support_flags |= ClimateEntityFeature.PRESET_MODE
         else:
