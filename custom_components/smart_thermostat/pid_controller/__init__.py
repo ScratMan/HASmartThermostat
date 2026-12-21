@@ -165,7 +165,9 @@ class PID:
             set_point (float): The target value.
             input_time (float): The timestamp in seconds of the input value to compute dt.
             last_input_time (float): The timestamp in seconds of the previous input value to compute dt.
-            external (float): The external temperature compensation computed by the thermostat.
+            external (float | None): The external temperature compensation computed by the thermostat.
+                None means the compensation is not known yet (outdoor sensor without a reading):
+                it counts as 0 in the output and the integral is not clamped to bounds that depend on it.
 
         Returns:
             A tuple of (output, changed_flag). Output is the raw sum (clamping handled downstream).
@@ -248,7 +250,10 @@ class PID:
         if i_min > i_max:
             i_min, i_max = i_max, i_min
 
-        if self._Ki:
+        integral_bounds_known = (
+            external is not None or not self._allow_negative_integral
+        )
+        if self._Ki and integral_bounds_known:
             self._integral = max(min(self._integral, i_max), i_min)
 
         # 6. Final PID Output
