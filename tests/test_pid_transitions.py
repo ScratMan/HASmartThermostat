@@ -203,3 +203,22 @@ def test_negative_integral_is_kept_while_external_is_unknown():
     )
 
     assert pid.integral == pytest.approx(-8.0)
+
+
+@pytest.mark.parametrize(
+    ("initial_filter", "runtime_filter", "peak", "next_sample"),
+    [(0, 900, 1.5, 1.125), (900, 0, 6.0, 0.0)],
+)
+def test_runtime_derivative_filter(initial_filter, runtime_filter, peak, next_sample):
+    """Changing the filter affects the next temperature step and its decay (#370)."""
+    pid = PID(
+        kp=20, ki=0.001, kd=18000, sampling_period=300, derivative_filter=initial_filter
+    )
+    pid.calc(21.5, set_point=22, input_time=1000)
+    pid.derivative_filter = runtime_filter
+
+    pid.calc(21.4, set_point=22, input_time=1300)
+    assert pid.derivative == pytest.approx(peak)
+
+    pid.calc(21.4, set_point=22, input_time=1600)
+    assert pid.derivative == pytest.approx(next_sample)
