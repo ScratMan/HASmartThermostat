@@ -414,3 +414,57 @@ async def test_overshoot_protection_analog(hass, freezer, overshoot_protection):
     else:
         # Without protection: min ON duration blocks 0.0 setpoint, analog valve retains previous value (20.0)
         assert last_number_value == 20.0
+
+
+async def test_force_off_state_disabled_does_not_turn_off_heater(hass):
+    """The thermostat must not force the heater OFF when force_off_state is disabled."""
+    calls = await _setup_services(hass, follow_state=True)
+    _restore(hass)
+    await _start(
+        hass,
+        config=_thermostat_config(force_off_state=False),
+    )
+    entity = _entity(hass)
+
+    # Switch thermostat OFF.
+    await entity.async_set_hvac_mode(HVACMode.OFF)
+    assert hass.states.get("switch.heater_switch").state == "off"
+
+    # Manually switch heater ON.
+    calls.clear()
+    hass.states.async_set("switch.heater_switch", "on")
+    await hass.async_block_till_done()
+
+    # Subsequent control-loop executions must not turn it OFF.
+    await entity._async_control_heating()
+    await entity._async_control_heating()
+    await hass.async_block_till_done()
+
+    assert hass.states.get("switch.heater_switch").state == "on"
+    assert not calls, calls
+
+async def test_force_off_state_enabled_turns_off_heater(hass):
+    """The thermostat must force the heater OFF when force_off_state is enabled."""
+    calls = await _setup_services(hass, follow_state=True)
+    _restore(hass)
+    await _start(
+        hass,
+        config=_thermostat_config(force_off_state=True),
+    )
+    entity = _entity(hass)
+
+    # Switch thermostat OFF.
+    await entity.async_set_hvac_mode(HVACMode.OFF)
+    assert hass.states.get("switch.heater_switch").state == "off"
+
+    # Manually switch heater ON.
+    calls.clear()
+    hass.states.async_set("switch.heater_switch", "on")
+    await hass.async_block_till_done()
+
+    # The control loop must enforce OFF.
+    await entity._async_control_heating()
+    await hass.async_block_till_done()
+
+    assert hass.states.get("switch.heater_switch").state == "off"
+    assert any(call[0] == "turn_off" for call in calls), calls
