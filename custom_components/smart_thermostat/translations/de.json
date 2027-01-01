@@ -35,8 +35,8 @@
           "target_temp": "Start-Sollwert"
         },
         "data_description": {
-          "min_temp": "Lassen Sie dieses Feld leer, um den Standardwert von Home Assistant zu verwenden.",
-          "max_temp": "Lassen Sie dieses Feld leer, um den Standardwert von Home Assistant zu verwenden."
+          "min_temp": "Minimal wählbarer Sollwert. Lassen Sie dieses Feld leer, um den Standardwert von Home Assistant zu verwenden.",
+          "max_temp": "Maximal wählbarer Sollwert. Lassen Sie dieses Feld leer, um den Standardwert von Home Assistant zu verwenden."
         },
         "sections": {
           "options": {
@@ -259,8 +259,8 @@
           "target_temp": "Start-Sollwert"
         },
         "data_description": {
-          "min_temp": "Lassen Sie dieses Feld leer, um den Standardwert von Home Assistant zu verwenden.",
-          "max_temp": "Lassen Sie dieses Feld leer, um den Standardwert von Home Assistant zu verwenden."
+          "min_temp": "Minimal wählbarer Sollwert. Lassen Sie dieses Feld leer, um den Standardwert von Home Assistant zu verwenden.",
+          "max_temp": "Maximal wählbarer Sollwert. Lassen Sie dieses Feld leer, um den Standardwert von Home Assistant zu verwenden."
         },
         "sections": {
           "options": {

@@ -35,8 +35,8 @@
           "target_temp": "Consigne initiale"
         },
         "data_description": {
-          "min_temp": "Laissez vide pour utiliser la valeur par défaut de Home Assistant.",
-          "max_temp": "Laissez vide pour utiliser la valeur par défaut de Home Assistant."
+          "min_temp": "Consigne minimale sélectionnable. Laissez vide pour utiliser la valeur par défaut de Home Assistant.",
+          "max_temp": "Consigne maximale sélectionnable. Laissez vide pour utiliser la valeur par défaut de Home Assistant."
         },
         "sections": {
           "options": {
@@ -242,7 +242,7 @@
           "ac_mode": "Mode climatisation / refroidissement"
         },
         "data_description": {
-          "name": "Nom affiché pour l'entité climate dans Home Assistant.",
+          "name": "Nom affiché pour l'entité thermostat dans Home Assistant.",
           "heater": "Commutateur, vanne, lumière ou entité number contrôlant le chauffage (Obligatoire).",
           "target_sensor": "Capteur mesurant la température de la pièce (Obligatoire).",
           "cooler": "Actionneur optionnel utilisé en mode refroidissement.",
@@ -259,8 +259,8 @@
           "target_temp": "Consigne initiale"
         },
         "data_description": {
-          "min_temp": "Laissez vide pour utiliser la valeur par défaut de Home Assistant.",
-          "max_temp": "Laissez vide pour utiliser la valeur par défaut de Home Assistant."
+          "min_temp": "Consigne minimale sélectionnable. Laissez vide pour utiliser la valeur par défaut de Home Assistant.",
+          "max_temp": "Consigne maximale sélectionnable. Laissez vide pour utiliser la valeur par défaut de Home Assistant."
         },
         "sections": {
           "options": {
