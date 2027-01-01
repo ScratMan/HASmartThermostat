@@ -35,8 +35,8 @@
           "target_temp": "Initial Setpoint"
         },
         "data_description": {
-          "min_temp": "Leave blank to use Home Assistant default value.",
-          "max_temp": "Leave blank to use Home Assistant default value."
+          "min_temp": "Minimum selectable setpoint. Leave blank to use Home Assistant default value.",
+          "max_temp": "Maximum selectable setpoint. Leave blank to use Home Assistant default value."
         },
         "sections": {
           "options": {
@@ -225,222 +225,222 @@
   },
   "options": {
     "error": {
-      "output_min_max": "Must be output_min <= out_clamp_low < out_clamp_high <= output_max.",
-      "min_max_temp": "Minimum temperature must be lower than maximum temperature.",
-      "target_temp": "Target temperature setpoint must be between minimum and maximum temperature."
+      "output_min_max": "[%key:component::smart_thermostat::config::error::output_min_max%]",
+      "min_max_temp": "[%key:component::smart_thermostat::config::error::min_max_temp%]",
+      "target_temp": "[%key:component::smart_thermostat::config::error::target_temp%]"
     },
     "step": {
       "init": {
-        "title": "Main Configuration",
-        "description": "Configure the core entities for your smart thermostat.",
+        "title": "[%key:component::smart_thermostat::config::step::user::title%]",
+        "description": "[%key:component::smart_thermostat::config::step::user::description%]",
         "data": {
-          "name": "Thermostat Name",
-          "heater": "Heating Actuator(s)",
-          "target_sensor": "Room Temperature Sensor",
-          "cooler": "Cooling Actuator(s)",
-          "outdoor_sensor": "Outdoor Temperature Sensor",
-          "ac_mode": "Cooling / AC Mode"
+          "name": "[%key:component::smart_thermostat::config::step::user::data::name%]",
+          "heater": "[%key:component::smart_thermostat::config::step::user::data::heater%]",
+          "target_sensor": "[%key:component::smart_thermostat::config::step::user::data::target_sensor%]",
+          "cooler": "[%key:component::smart_thermostat::config::step::user::data::cooler%]",
+          "outdoor_sensor": "[%key:component::smart_thermostat::config::step::user::data::outdoor_sensor%]",
+          "ac_mode": "[%key:component::smart_thermostat::config::step::user::data::ac_mode%]"
         },
         "data_description": {
-          "name": "Name displayed for the climate entity in Home Assistant.",
-          "heater": "Switch, valve, light, or number entity controlling heating (Required).",
-          "target_sensor": "Temperature sensor measuring the room temperature (Required).",
-          "cooler": "Optional actuator used when cooling mode is active.",
-          "outdoor_sensor": "Optional outdoor sensor used for Ke compensation.",
-          "ac_mode": "Switch the main actuator to cooling mode instead of heating."
+          "name": "[%key:component::smart_thermostat::config::step::user::data_description::name%]",
+          "heater": "[%key:component::smart_thermostat::config::step::user::data_description::heater%]",
+          "target_sensor": "[%key:component::smart_thermostat::config::step::user::data_description::target_sensor%]",
+          "cooler": "[%key:component::smart_thermostat::config::step::user::data_description::cooler%]",
+          "outdoor_sensor": "[%key:component::smart_thermostat::config::step::user::data_description::outdoor_sensor%]",
+          "ac_mode": "[%key:component::smart_thermostat::config::step::user::data_description::ac_mode%]"
         }
       },
       "temperature": {
-        "title": "Temperature Settings",
-        "description": "Set temperature limits and tolerances.",
+        "title": "[%key:component::smart_thermostat::config::step::temperature::title%]",
+        "description": "[%key:component::smart_thermostat::config::step::temperature::description%]",
         "data": {
-          "min_temp": "Minimum Target Temperature",
-          "max_temp": "Maximum Target Temperature",
-          "target_temp": "Initial Setpoint"
+          "min_temp": "[%key:component::smart_thermostat::config::step::temperature::data::min_temp%]",
+          "max_temp": "[%key:component::smart_thermostat::config::step::temperature::data::max_temp%]",
+          "target_temp": "[%key:component::smart_thermostat::config::step::temperature::data::target_temp%]"
         },
         "data_description": {
-          "min_temp": "Leave blank to use Home Assistant default value.",
-          "max_temp": "Leave blank to use Home Assistant default value."
+          "min_temp": "[%key:component::smart_thermostat::config::step::temperature::data_description::min_temp%]",
+          "max_temp": "[%key:component::smart_thermostat::config::step::temperature::data_description::max_temp%]"
         },
         "sections": {
           "options": {
-            "name": "Advanced Options",
-            "description": "Additional settings for the thermostat.",
+            "name": "[%key:component::smart_thermostat::config::step::temperature::sections::options::name%]",
+            "description": "[%key:component::smart_thermostat::config::step::temperature::sections::options::description%]",
             "data": {
-              "precision": "Temperature Precision",
-              "target_temp_step": "Target Temperature Step",
-              "hot_tolerance": "Hot Tolerance",
-              "cold_tolerance": "Cold Tolerance",
-              "initial_hvac_mode": "Initial HVAC Mode"
+              "precision": "[%key:component::smart_thermostat::config::step::temperature::sections::options::data::precision%]",
+              "target_temp_step": "[%key:component::smart_thermostat::config::step::temperature::sections::options::data::target_temp_step%]",
+              "hot_tolerance": "[%key:component::smart_thermostat::config::step::temperature::sections::options::data::hot_tolerance%]",
+              "cold_tolerance": "[%key:component::smart_thermostat::config::step::temperature::sections::options::data::cold_tolerance%]",
+              "initial_hvac_mode": "[%key:component::smart_thermostat::config::step::temperature::sections::options::data::initial_hvac_mode%]"
             },
             "data_description": {
-              "precision": "Temperature rounding and display resolution for the climate entity",
-              "target_temp_step": "Target temperature adjustment step",
-              "hot_tolerance": "Hysteresis above setpoint.",
-              "cold_tolerance": "Hysteresis below setpoint.",
-              "initial_hvac_mode": "Initial state of the thermostat."
+              "precision": "[%key:component::smart_thermostat::config::step::temperature::sections::options::data_description::precision%]",
+              "target_temp_step": "[%key:component::smart_thermostat::config::step::temperature::sections::options::data_description::target_temp_step%]",
+              "hot_tolerance": "[%key:component::smart_thermostat::config::step::temperature::sections::options::data_description::hot_tolerance%]",
+              "cold_tolerance": "[%key:component::smart_thermostat::config::step::temperature::sections::options::data_description::cold_tolerance%]",
+              "initial_hvac_mode": "[%key:component::smart_thermostat::config::step::temperature::sections::options::data_description::initial_hvac_mode%]"
             }
           }
         }
       },
       "presets": {
-        "title": "Preset Temperatures",
-        "description": "Set temperatures associated with predefined modes (Leave blank to disable a preset).",
+        "title": "[%key:component::smart_thermostat::config::step::presets::title%]",
+        "description": "[%key:component::smart_thermostat::config::step::presets::description%]",
         "data": {
-          "away_temp": "Away Temperature",
-          "eco_temp": "Eco Temperature",
-          "boost_temp": "Boost Temperature",
-          "comfort_temp": "Comfort Temperature",
-          "home_temp": "Home Temperature",
-          "sleep_temp": "Sleep Temperature",
-          "activity_temp": "Activity Temperature",
-          "preset_sync_mode": "Preset Sync Mode",
-          "boost_pid_off": "Disable PID in Boost Mode"
+          "away_temp": "[%key:component::smart_thermostat::config::step::presets::data::away_temp%]",
+          "eco_temp": "[%key:component::smart_thermostat::config::step::presets::data::eco_temp%]",
+          "boost_temp": "[%key:component::smart_thermostat::config::step::presets::data::boost_temp%]",
+          "comfort_temp": "[%key:component::smart_thermostat::config::step::presets::data::comfort_temp%]",
+          "home_temp": "[%key:component::smart_thermostat::config::step::presets::data::home_temp%]",
+          "sleep_temp": "[%key:component::smart_thermostat::config::step::presets::data::sleep_temp%]",
+          "activity_temp": "[%key:component::smart_thermostat::config::step::presets::data::activity_temp%]",
+          "preset_sync_mode": "[%key:component::smart_thermostat::config::step::presets::data::preset_sync_mode%]",
+          "boost_pid_off": "[%key:component::smart_thermostat::config::step::presets::data::boost_pid_off%]"
         },
         "data_description": {
-          "preset_sync_mode": "Automatically activates a preset if its temperature is selected.",
-          "boost_pid_off": "Forces PID mode to OFF when Boost preset is active."
+          "preset_sync_mode": "[%key:component::smart_thermostat::config::step::presets::data_description::preset_sync_mode%]",
+          "boost_pid_off": "[%key:component::smart_thermostat::config::step::presets::data_description::boost_pid_off%]"
         }
       },
       "pid": {
-        "title": "PID Controller (Heating)",
-        "description": "Configure PID controller gains and PWM period for heating.",
+        "title": "[%key:component::smart_thermostat::config::step::pid::title%]",
+        "description": "[%key:component::smart_thermostat::config::step::pid::description%]",
         "data": {
-          "kp": "Proportional Gain (Kp)",
-          "ki": "Integral Gain (Ki)",
-          "kd": "Derivative Gain (Kd)",
-          "ke": "Outdoor Compensation Gain (Ke)",
-          "error_deadband": "Temperature Error Deadband",
-          "pwm": "PWM Period",
-          "keep_alive": "Keep-alive Interval",
-          "derivative_filter": "Derivative Filter Time Constant",
-          "sampling_period": "PID Sampling Period"
+          "kp": "[%key:component::smart_thermostat::config::step::pid::data::kp%]",
+          "ki": "[%key:component::smart_thermostat::config::step::pid::data::ki%]",
+          "kd": "[%key:component::smart_thermostat::config::step::pid::data::kd%]",
+          "ke": "[%key:component::smart_thermostat::config::step::pid::data::ke%]",
+          "error_deadband": "[%key:component::smart_thermostat::config::step::pid::data::error_deadband%]",
+          "pwm": "[%key:component::smart_thermostat::config::step::pid::data::pwm%]",
+          "keep_alive": "[%key:component::smart_thermostat::config::step::pid::data::keep_alive%]",
+          "derivative_filter": "[%key:component::smart_thermostat::config::step::pid::data::derivative_filter%]",
+          "sampling_period": "[%key:component::smart_thermostat::config::step::pid::data::sampling_period%]"
         },
         "data_description": {
-          "ke": "Gain applied to the difference between target and outdoor temperature.",
-          "error_deadband": "Deadband around setpoint where temperature error is treated as zero to prevent hunting and PID oscillations.",
-          "pwm": "Full cycle time for pulse-width modulation regulation (required).",
-          "keep_alive": "Periodically re-sends command to the actuator.",
-          "derivative_filter": "Time constant (tau) for the low-pass EMA filter applied to the derivative term to smooth sensor noise (set to 0 to disable).",
-          "sampling_period": "Time interval between PID calculations. Useful to reduce computational load when using sensors with high update rates."
+          "ke": "[%key:component::smart_thermostat::config::step::pid::data_description::ke%]",
+          "error_deadband": "[%key:component::smart_thermostat::config::step::pid::data_description::error_deadband%]",
+          "pwm": "[%key:component::smart_thermostat::config::step::pid::data_description::pwm%]",
+          "keep_alive": "[%key:component::smart_thermostat::config::step::pid::data_description::keep_alive%]",
+          "derivative_filter": "[%key:component::smart_thermostat::config::step::pid::data_description::derivative_filter%]",
+          "sampling_period": "[%key:component::smart_thermostat::config::step::pid::data_description::sampling_period%]"
         },
         "sections": {
           "autotune_options": {
-            "name": "Autotune Options",
-            "description": "Configure PID autotune (strongly discouraged).",
+            "name": "[%key:component::smart_thermostat::config::step::pid::sections::autotune_options::name%]",
+            "description": "[%key:component::smart_thermostat::config::step::pid::sections::autotune_options::description%]",
             "data": {
-              "autotune": "Autotune Rule",
-              "noiseband": "Autotune Noise Band",
-              "lookback": "Autotune Lookback Period"
+              "autotune": "[%key:component::smart_thermostat::config::step::pid::sections::autotune_options::data::autotune%]",
+              "noiseband": "[%key:component::smart_thermostat::config::step::pid::sections::autotune_options::data::noiseband%]",
+              "lookback": "[%key:component::smart_thermostat::config::step::pid::sections::autotune_options::data::lookback%]"
             },
             "data_description": {
-              "autotune": "Autotune rule (Ziegler-Nichols, Tyreus-Luyben, Relay, Relay-PI).",
-              "noiseband": "Noise band for autotuning.",
-              "lookback": "Analysis period for autotuning."
+              "autotune": "[%key:component::smart_thermostat::config::step::pid::sections::autotune_options::data_description::autotune%]",
+              "noiseband": "[%key:component::smart_thermostat::config::step::pid::sections::autotune_options::data_description::noiseband%]",
+              "lookback": "[%key:component::smart_thermostat::config::step::pid::sections::autotune_options::data_description::lookback%]"
             }
           }
         }
       },
       "pid_cool": {
-        "title": "PID Controller (Cooling)",
-        "description": "Configure dedicated PID gains and PWM period for cooling mode (Leave blank to inherit heating values).",
+        "title": "[%key:component::smart_thermostat::config::step::pid_cool::title%]",
+        "description": "[%key:component::smart_thermostat::config::step::pid_cool::description%]",
         "data": {
-          "kp_cool": "Proportional Gain (Kp Cool)",
-          "ki_cool": "Integral Gain (Ki Cool)",
-          "kd_cool": "Derivative Gain (Kd Cool)",
-          "ke_cool": "Outdoor Compensation Gain (Ke Cool)",
-          "pwm_cool": "PWM Period (Cooling)"
+          "kp_cool": "[%key:component::smart_thermostat::config::step::pid_cool::data::kp_cool%]",
+          "ki_cool": "[%key:component::smart_thermostat::config::step::pid_cool::data::ki_cool%]",
+          "kd_cool": "[%key:component::smart_thermostat::config::step::pid_cool::data::kd_cool%]",
+          "ke_cool": "[%key:component::smart_thermostat::config::step::pid_cool::data::ke_cool%]",
+          "pwm_cool": "[%key:component::smart_thermostat::config::step::pid_cool::data::pwm_cool%]"
         },
         "data_description": {
-          "kp_cool": "Leave blank to use heating Kp value.",
-          "ki_cool": "Leave blank to use heating Ki value.",
-          "kd_cool": "Leave blank to use heating Kd value.",
-          "ke_cool": "Leave blank to use heating Ke value.",
-          "pwm_cool": "Leave blank to use heating PWM period."
+          "kp_cool": "[%key:component::smart_thermostat::config::step::pid_cool::data_description::kp_cool%]",
+          "ki_cool": "[%key:component::smart_thermostat::config::step::pid_cool::data_description::ki_cool%]",
+          "kd_cool": "[%key:component::smart_thermostat::config::step::pid_cool::data_description::kd_cool%]",
+          "ke_cool": "[%key:component::smart_thermostat::config::step::pid_cool::data_description::ke_cool%]",
+          "pwm_cool": "[%key:component::smart_thermostat::config::step::pid_cool::data_description::pwm_cool%]"
         }
       },
       "advanced": {
-        "title": "Advanced Settings (Heating)",
-        "description": "Cycle protection, output limits, and safety behavior for heating.",
+        "title": "[%key:component::smart_thermostat::config::step::advanced::title%]",
+        "description": "[%key:component::smart_thermostat::config::step::advanced::description%]",
         "data": {
-          "output_precision": "Output Precision",
-          "output_min": "Minimum Output",
-          "output_max": "Maximum Output",
-          "output_deadband": "Actuator Output Deadband",
-          "out_clamp_low": "Output Clamp Low",
-          "out_clamp_high": "Output Clamp High",
-          "min_cycle_duration": "Minimum Cycle Duration",
-          "min_off_cycle_duration": "Minimum Off Cycle Duration"
+          "output_precision": "[%key:component::smart_thermostat::config::step::advanced::data::output_precision%]",
+          "output_min": "[%key:component::smart_thermostat::config::step::advanced::data::output_min%]",
+          "output_max": "[%key:component::smart_thermostat::config::step::advanced::data::output_max%]",
+          "output_deadband": "[%key:component::smart_thermostat::config::step::advanced::data::output_deadband%]",
+          "out_clamp_low": "[%key:component::smart_thermostat::config::step::advanced::data::out_clamp_low%]",
+          "out_clamp_high": "[%key:component::smart_thermostat::config::step::advanced::data::out_clamp_high%]",
+          "min_cycle_duration": "[%key:component::smart_thermostat::config::step::advanced::data::min_cycle_duration%]",
+          "min_off_cycle_duration": "[%key:component::smart_thermostat::config::step::advanced::data::min_off_cycle_duration%]"
         },
         "data_description": {
-          "output_precision": "Number of decimal places for output.",
-          "output_min": "Absolute minimum output value applied to actuator.",
-          "output_max": "Absolute maximum output value applied to actuator.",
-          "output_deadband": "Minimum change required before sending a new command to analog actuators to reduce wear.",
-          "out_clamp_low": "Lower output limit.",
-          "out_clamp_high": "Upper output limit.",
-          "min_cycle_duration": "Minimum duration between two actuator state changes (ON and OFF if min_off_cycle_duration is not specified).",
-          "min_off_cycle_duration": "Minimum duration in OFF state for actuator."
+          "output_precision": "[%key:component::smart_thermostat::config::step::advanced::data_description::output_precision%]",
+          "output_min": "[%key:component::smart_thermostat::config::step::advanced::data_description::output_min%]",
+          "output_max": "[%key:component::smart_thermostat::config::step::advanced::data_description::output_max%]",
+          "output_deadband": "[%key:component::smart_thermostat::config::step::advanced::data_description::output_deadband%]",
+          "out_clamp_low": "[%key:component::smart_thermostat::config::step::advanced::data_description::out_clamp_low%]",
+          "out_clamp_high": "[%key:component::smart_thermostat::config::step::advanced::data_description::out_clamp_high%]",
+          "min_cycle_duration": "[%key:component::smart_thermostat::config::step::advanced::data_description::min_cycle_duration%]",
+          "min_off_cycle_duration": "[%key:component::smart_thermostat::config::step::advanced::data_description::min_off_cycle_duration%]"
         },
         "sections": {
           "advanced_options": {
-            "name": "Advanced Options",
-            "description": "Advanced parameters for the thermostat.",
+            "name": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::name%]",
+            "description": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::description%]",
             "data": {
-              "min_cycle_duration_pid_off": "Minimum Cycle Duration (PID OFF)",
-              "min_off_cycle_duration_pid_off": "Minimum Off Cycle Duration (PID OFF)",
-              "sensor_stall": "Sensor Stall Timeout",
-              "output_safety": "Safety Output Value",
-              "invert_heater": "Invert Actuator Polarity",
-              "force_off_state": "Force Actuator Off When Thermostat is Off",
-              "force_pwm_mode": "Force PWM (ON/OFF) Mode",
-              "overshoot_protection": "Overshoot Protection",
-              "debug": "Debug Mode"
+              "min_cycle_duration_pid_off": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data::min_cycle_duration_pid_off%]",
+              "min_off_cycle_duration_pid_off": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data::min_off_cycle_duration_pid_off%]",
+              "sensor_stall": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data::sensor_stall%]",
+              "output_safety": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data::output_safety%]",
+              "invert_heater": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data::invert_heater%]",
+              "force_off_state": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data::force_off_state%]",
+              "force_pwm_mode": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data::force_pwm_mode%]",
+              "overshoot_protection": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data::overshoot_protection%]",
+              "debug": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data::debug%]"
             },
             "data_description": {
-              "min_cycle_duration_pid_off": "Minimum cycle duration when PID is disabled.",
-              "min_off_cycle_duration_pid_off": "Minimum off cycle duration when PID is disabled.",
-              "sensor_stall": "Timeout before falling back to safety output value if sensor stops responding.",
-              "output_safety": "Output percentage applied if sensor is stalled or offline.",
-              "invert_heater": "Enable if the actuator must be turned off to heat (e.g., inverted relay).",
-              "force_off_state": "Ensures actuator is physically turned off when HVAC mode is OFF.",
-              "force_pwm_mode": "Forces analog actuators (climate, dimmable lights, proportional valves, fans) to be controlled as binary ON/OFF devices using PWM.",
-              "overshoot_protection": "Bypasses minimum ON cycle duration if target temperature is exceeded while control output is zero.",
-              "debug": "Enable debug logging."
+              "min_cycle_duration_pid_off": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data_description::min_cycle_duration_pid_off%]",
+              "min_off_cycle_duration_pid_off": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data_description::min_off_cycle_duration_pid_off%]",
+              "sensor_stall": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data_description::sensor_stall%]",
+              "output_safety": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data_description::output_safety%]",
+              "invert_heater": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data_description::invert_heater%]",
+              "force_off_state": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data_description::force_off_state%]",
+              "force_pwm_mode": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data_description::force_pwm_mode%]",
+              "overshoot_protection": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data_description::overshoot_protection%]",
+              "debug": "[%key:component::smart_thermostat::config::step::advanced::sections::advanced_options::data_description::debug%]"
             }
           }
         }
       },
       "advanced_cool": {
-        "title": "Advanced Settings (Cooling)",
-        "description": "Cycle protection and output limits for cooling mode (Leave blank to inherit heating values).",
+        "title": "[%key:component::smart_thermostat::config::step::advanced_cool::title%]",
+        "description": "[%key:component::smart_thermostat::config::step::advanced_cool::description%]",
         "data": {
-          "output_min_cool": "Minimum Output (Cooling)",
-          "output_max_cool": "Maximum Output (Cooling)",
-          "out_clamp_low_cool": "Output Clamp Low (Cooling)",
-          "out_clamp_high_cool": "Output Clamp High (Cooling)",
-          "min_cycle_duration_cool": "Minimum Cycle Duration (Cooling)",
-          "min_off_cycle_duration_cool": "Minimum Off Cycle Duration (Cooling)"
+          "output_min_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data::output_min_cool%]",
+          "output_max_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data::output_max_cool%]",
+          "out_clamp_low_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data::out_clamp_low_cool%]",
+          "out_clamp_high_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data::out_clamp_high_cool%]",
+          "min_cycle_duration_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data::min_cycle_duration_cool%]",
+          "min_off_cycle_duration_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data::min_off_cycle_duration_cool%]"
         },
         "data_description": {
-          "output_min_cool": "Leave blank to use heating minimum output.",
-          "output_max_cool": "Leave blank to use heating maximum output.",
-          "out_clamp_low_cool": "Leave blank to use heating clamp low value.",
-          "out_clamp_high_cool": "Leave blank to use heating clamp high value.",
-          "min_cycle_duration_cool": "Leave blank to use heating minimum cycle duration.",
-          "min_off_cycle_duration_cool": "Leave blank to use heating minimum off cycle duration."
+          "output_min_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data_description::output_min_cool%]",
+          "output_max_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data_description::output_max_cool%]",
+          "out_clamp_low_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data_description::out_clamp_low_cool%]",
+          "out_clamp_high_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data_description::out_clamp_high_cool%]",
+          "min_cycle_duration_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data_description::min_cycle_duration_cool%]",
+          "min_off_cycle_duration_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::data_description::min_off_cycle_duration_cool%]"
         },
         "sections": {
           "advanced_cool_options": {
-            "name": "Advanced Options (Cooling)",
-            "description": "Advanced parameters for cooling mode.",
+            "name": "[%key:component::smart_thermostat::config::step::advanced_cool::sections::advanced_cool_options::name%]",
+            "description": "[%key:component::smart_thermostat::config::step::advanced_cool::sections::advanced_cool_options::description%]",
             "data": {
-              "min_cycle_duration_pid_off_cool": "Minimum Cycle Duration (PID OFF, Cooling)",
-              "min_off_cycle_duration_pid_off_cool": "Minimum Off Cycle Duration (PID OFF, Cooling)"
+              "min_cycle_duration_pid_off_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::sections::advanced_cool_options::data::min_cycle_duration_pid_off_cool%]",
+              "min_off_cycle_duration_pid_off_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::sections::advanced_cool_options::data::min_off_cycle_duration_pid_off_cool%]"
             },
             "data_description": {
-              "min_cycle_duration_pid_off_cool": "Leave blank to use heating minimum cycle duration when PID is disabled.",
-              "min_off_cycle_duration_pid_off_cool": "Leave blank to use heating minimum off cycle duration when PID is disabled."
+              "min_cycle_duration_pid_off_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::sections::advanced_cool_options::data_description::min_cycle_duration_pid_off_cool%]",
+              "min_off_cycle_duration_pid_off_cool": "[%key:component::smart_thermostat::config::step::advanced_cool::sections::advanced_cool_options::data_description::min_off_cycle_duration_pid_off_cool%]"
             }
           }
         }

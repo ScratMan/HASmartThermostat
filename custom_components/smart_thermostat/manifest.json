@@ -1,6 +1,7 @@
 {
   "domain": "smart_thermostat",
   "name": "Smart thermostat",
+  "categories": ["climate.thermostats_heating"],
   "codeowners": [
     "@ScratMan"
   ],

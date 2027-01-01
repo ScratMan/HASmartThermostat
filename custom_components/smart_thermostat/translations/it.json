@@ -35,8 +35,8 @@
           "target_temp": "Setpoint iniziale"
         },
         "data_description": {
-          "min_temp": "Lascia vuoto per utilizzare il valore predefinito di Home Assistant.",
-          "max_temp": "Lascia vuoto per utilizzare il valore predefinito di Home Assistant."
+          "min_temp": "Setpoint minimo selezionabile. Lascia vuoto per utilizzare il valore predefinito di Home Assistant.",
+          "max_temp": "Setpoint massimo selezionabile. Lascia vuoto per utilizzare il valore predefinito di Home Assistant."
         },
         "sections": {
           "options": {
@@ -259,8 +259,8 @@
           "target_temp": "Setpoint iniziale"
         },
         "data_description": {
-          "min_temp": "Lascia vuoto per utilizzare il valore predefinito di Home Assistant.",
-          "max_temp": "Lascia vuoto per utilizzare il valore predefinito di Home Assistant."
+          "min_temp": "Setpoint minimo selezionabile. Lascia vuoto per utilizzare il valore predefinito di Home Assistant.",
+          "max_temp": "Setpoint massimo selezionabile. Lascia vuoto per utilizzare il valore predefinito di Home Assistant."
         },
         "sections": {
           "options": {
