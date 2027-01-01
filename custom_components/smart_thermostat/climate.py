@@ -2010,7 +2010,8 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
                     min(self._control_output, self._pid_clamp_high), self._pid_clamp_low
                 )
 
-            await self.set_control_value()
+            if self._hvac_mode != HVACMode.OFF or self._force_off_state:
+                await self.set_control_value()
             self.async_write_ha_state()
 
     @property
