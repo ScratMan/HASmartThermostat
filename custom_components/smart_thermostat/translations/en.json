@@ -35,8 +35,8 @@
           "target_temp": "Initial Setpoint"
         },
         "data_description": {
-          "min_temp": "Leave blank to use Home Assistant default value.",
-          "max_temp": "Leave blank to use Home Assistant default value."
+          "min_temp": "Minimum selectable setpoint. Leave blank to use Home Assistant default value.",
+          "max_temp": "Maximum selectable setpoint. Leave blank to use Home Assistant default value."
         },
         "sections": {
           "options": {
@@ -259,8 +259,8 @@
           "target_temp": "Initial Setpoint"
         },
         "data_description": {
-          "min_temp": "Leave blank to use Home Assistant default value.",
-          "max_temp": "Leave blank to use Home Assistant default value."
+          "min_temp": "Minimum selectable setpoint. Leave blank to use Home Assistant default value.",
+          "max_temp": "Maximum selectable setpoint. Leave blank to use Home Assistant default value."
         },
         "sections": {
           "options": {
