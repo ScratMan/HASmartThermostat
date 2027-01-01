@@ -102,6 +102,15 @@ class PID:
         return self._sampling_period
 
     @property
+    def derivative_filter(self):
+        """Return the derivative filter time constant in seconds."""
+        return self._derivative_filter
+
+    @derivative_filter.setter
+    def derivative_filter(self, value):
+        self._derivative_filter = value
+
+    @property
     def error(self):
         return self._error
 
