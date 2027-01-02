@@ -813,6 +813,8 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         self._last_sensor_update = time.time()
         self._last_ext_sensor_update = time.time()
 
+        # Autotune creates the PID controller when it has found the gains.
+        self._pid_controller = None
         if self._autotune != "none":
             self._pid_mode = "off"
             self._pid_autotune = pid_controller.PIDAutotune(
@@ -2623,7 +2625,20 @@ class SmartThermostat(ClimateEntity, RestoreEntity, ABC):
         if self._autotune != "none":
             if self._trigger_source == "sensor":
                 self._trigger_source = None
-                if self._pid_autotune.run(self._current_temp, self._target_temp):
+                finished = self._pid_autotune.run(self._current_temp, self._target_temp)
+                if (
+                    finished
+                    and self._pid_autotune.state
+                    == pid_controller.PIDAutotune.STATE_FAILED
+                ):
+                    # There are no gains to apply. The next sample starts a new run.
+                    _LOGGER.warning(
+                        "%s: Autotune failed, no stable oscillation after %s peaks. "
+                        "Starting again",
+                        self.entity_id,
+                        self._pid_autotune.peak_count,
+                    )
+                elif finished:
                     for tuning_rule in self._pid_autotune.tuning_rules:
                         params = self._pid_autotune.get_pid_parameters(tuning_rule)
                         _LOGGER.warning(
